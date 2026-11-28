@@ -12,7 +12,8 @@ function bootstrap(appVersion) {
   let callbackId = 0,
     ticket = 0,
     documentId = "",
-    exitId = 0;
+    exitId = 0,
+    failedReads = 0;
   const definitions = [
     ["cn-domain", "国内站点", true],
     ["cn-ip", "中国大陆 IP", false],
@@ -123,6 +124,23 @@ function bootstrap(appVersion) {
     startup: { restoreCoreOnLaunch: false, resumeCore: false },
     desktop: { backgroundNoticeShown: true },
   };
+  if (scenario === "long-list") {
+    for (let index = policies.length; index < 100; index++)
+      policies.push({
+        id: `fixture-${index}`,
+        name: `自定义服务 ${index + 1}`,
+        enabled: true,
+        exit: "direct",
+        bypassTun: false,
+        match: {
+          kind: "custom",
+          domains: [
+            { value: `service-${index}.example.com`, includeSubdomains: false },
+          ],
+          ipCidrs: [],
+        },
+      });
+  }
   const coreState = {
     maintenance: {
       phase: "idle",
@@ -248,6 +266,10 @@ function bootstrap(appVersion) {
         case "plugin:event|unlisten":
           return;
         case "app_snapshot":
+          if (failedReads > 0) {
+            failedReads--;
+            throw Error("演示：状态读取失败");
+          }
           return snapshot();
         case "session_snapshot":
           return {
@@ -406,6 +428,8 @@ function bootstrap(appVersion) {
           pending = null;
           return;
         case "routing_change": {
+          if (settings.profile.mode !== "generated")
+            throw Error("原始配置模式下不能修改分流");
           if (scenario === "slow-save")
             await new Promise((resolve) => setTimeout(resolve, 2500));
           if (scenario === "save-failure")
@@ -438,11 +462,30 @@ function bootstrap(appVersion) {
             if (c.exit === "proxy") policy.bypassTun = false;
           }
           if (c.kind === "enabled") policy.enabled = c.enabled;
-          if (c.kind === "move")
-            [routing.policies[index], routing.policies[index + c.direction]] = [
-              routing.policies[index + c.direction],
-              routing.policies[index],
-            ];
+          if (c.kind === "reorder") {
+            if (
+              !policy ||
+              c.beforeId === c.id ||
+              (c.beforeId !== null &&
+                !routing.policies.some((p) => p.id === c.beforeId))
+            )
+              throw Error("排序目标已改变");
+            routing.policies.splice(index, 1);
+            const target =
+              c.beforeId === null
+                ? routing.policies.length
+                : routing.policies.findIndex((p) => p.id === c.beforeId);
+            routing.policies.splice(target, 0, policy);
+          }
+          if (c.kind === "bypass") {
+            if (
+              !policy ||
+              policy.exit !== "direct" ||
+              policy.match.kind !== "custom"
+            )
+              throw Error("绕过 TUN 仅支持自定义直连规则");
+            policy.bypassTun = c.enabled;
+          }
           if (c.kind === "default") routing.defaultExit = c.exit;
           if (c.kind === "remove") {
             removed = {
@@ -502,6 +545,11 @@ function bootstrap(appVersion) {
                 },
             );
           if (runtime.pid) coreState.pendingChanges = true;
+          if (scenario === "refresh-failure") failedReads = 1;
+          if (scenario === "lost-receipt") {
+            failedReads = 2;
+            throw Error("演示：保存回执丢失");
+          }
           return {
             routing: clone(routing),
             routingRevision: settings.routingRevision,

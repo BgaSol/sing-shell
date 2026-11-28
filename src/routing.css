@@ -1,27 +1,78 @@
+.routing-columns,
 .routing-rule {
   display: grid;
-  grid-template-columns: 20px minmax(100px, 1fr) 112px auto auto;
-  gap: 10px;
+  grid-template-columns: 24px minmax(90px, 1fr) 106px 68px 36px 42px;
+  gap: 8px;
   align-items: center;
-  padding: 10px 2px;
+}
+.routing-columns {
+  font-size: 11px;
+  color: var(--muted);
+  padding-bottom: 6px;
+  border-bottom: 1px solid #b8b3a1;
+}
+.routing-columns > :nth-child(n + 3) {
+  text-align: center;
+}
+.routing-rule {
+  padding: 10px 0;
   border-bottom: 1px solid #b8b3a1;
   min-height: 62px;
+  position: relative;
+  user-select: none;
+  touch-action: pan-y;
+  cursor: grab;
+}
+#policy-list:not(:empty) {
+  padding-bottom: 12px;
+}
+.routing-rule > .routing-switch,
+.routing-bypass {
+  display: flex;
+  justify-content: center;
+}
+.routing-rule > .quiet {
+  padding: 4px 3px;
+  font-size: 12px;
+}
+.routing-grip {
+  flex-direction: column;
+  gap: 0;
+  padding: 3px 0;
+  min-width: 24px;
+  cursor: grab;
+  touch-action: none;
+}
+.routing-grip .icon {
+  width: 16px;
+  height: 16px;
+}
+.routing-sorting {
+  cursor: grabbing;
+}
+.routing-dragging {
+  background: var(--soft);
+}
+.routing-drop::before {
+  content: "";
+  height: 3px;
+  position: absolute;
+  inset: -2px 0 auto;
+  background: var(--focus);
+}
+.routing-row-error {
+  grid-column: 2/-1;
+  color: var(--error);
+  font-size: 12px;
+  cursor: auto;
+  user-select: text;
 }
 .routing-index {
   font-size: 11px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
-.routing-row-actions {
-  display: flex;
-  gap: 2px;
-  align-items: center;
-}
-.routing-row-actions .quiet {
-  font-size: 12px;
-  padding: 4px 6px;
-}
-.routing-disabled .row-title {
+.routing-disabled .row-info {
   color: var(--muted);
 }
 .routing-exit {
@@ -70,6 +121,8 @@
   padding-top: 12px;
   display: grid;
   gap: 8px;
+  cursor: auto;
+  user-select: text;
 }
 .routing-source p {
   font-size: 12px;
@@ -130,37 +183,16 @@
   color: var(--muted);
 }
 @media (max-width: 850px) {
+  .routing-columns,
   .routing-rule {
-    grid-template-columns: 18px minmax(0, 1fr) auto;
-    gap: 7px;
-  }
-  .routing-rule > .routing-exit {
-    grid-column: 2;
-    grid-row: 2;
-    width: 112px;
-  }
-  .routing-rule > .routing-switch {
-    grid-column: 3;
-    grid-row: 1;
-  }
-  .routing-row-actions {
-    grid-column: 3;
-    grid-row: 2;
-  }
-  .routing-source {
-    grid-row: 3;
+    grid-template-columns: 22px minmax(70px, 1fr) 96px 60px 32px 38px;
+    gap: 5px;
   }
   .routing-rule {
     padding-block: 9px;
   }
 }
 @media (max-width: 650px) {
-  .routing-row-actions .icon-button {
-    width: 27px;
-  }
-  .routing-rule {
-    column-gap: 5px;
-  }
   .routing-domain {
     grid-template-columns: minmax(0, 1fr) 104px 28px;
   }

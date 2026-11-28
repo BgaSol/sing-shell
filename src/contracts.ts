@@ -45,7 +45,8 @@ export type RoutingChange =
   | { kind: "addSources"; ids: string[] }
   | { kind: "exit"; id: string; exit: RouteAction }
   | { kind: "enabled"; id: string; enabled: boolean }
-  | { kind: "move"; id: string; direction: -1 | 1 }
+  | { kind: "reorder"; id: string; beforeId: string | null }
+  | { kind: "bypass"; id: string; enabled: boolean }
   | { kind: "default"; exit: RouteAction }
   | { kind: "remove"; id: string }
   | { kind: "restore"; removed: RemovedRule };
