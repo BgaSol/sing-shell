@@ -9,6 +9,7 @@
 - [软件更新](features/updates.md)：自动检查、下载网络、签名安装和受管核心
 - [图标与界面](features/appearance.md)：贝壳标识、多巴胺配色与界面状态
 - [设计规范](../DESIGN.md)：颜色角色、字体、组件与交互状态
+- [v0.14.0 发行记录](releases/v0.14.0.md)：节点订阅与来源同步、活动双轨及统一默认规则行
 - [v0.13.0 发行记录](releases/v0.13.0.md)：分流拖动排序、行内 TUN 绕过、彩色日志与会话清理
 - [v0.13.0 包验证证据](releases/v0.13.0-verification.json)：固定签名原包、五原生安装升级与首次失败记录
 - [v0.13.0 网络验证证据](releases/v0.13.0-network-verification.json)：五原生 DNS、TUN 排除、核心替换与异常清理
