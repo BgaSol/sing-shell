@@ -31,6 +31,74 @@ impl Drop for Directory {
     }
 }
 #[test]
+fn cidr_save_reopen_and_rejected_changes_preserve_the_contract() {
+    let d = Directory::new();
+    let store = SettingsStore::open(d.0.clone()).unwrap();
+    let mut plan = profile::routing::Routing {
+        default_exit: Action::Proxy,
+        policies: vec![Policy {
+            id: "typed-ip".into(),
+            name: "地址".into(),
+            enabled: true,
+            exit: Action::Direct,
+            bypass_tun: false,
+            r#match: Match::Custom {
+                domains: vec![],
+                ip_cidrs: vec![
+                    " 192.0.2.7/+024 ".into(),
+                    "2001:db8::7/64".into(),
+                    "203.0.113.7".into(),
+                ],
+            },
+        }],
+    };
+    let saved = store.routing(0, plan.clone()).unwrap();
+    let expected = ["192.0.2.0/24", "2001:db8::/64", "203.0.113.7/32"];
+    if let Match::Custom { ip_cidrs, .. } = &saved.profile.routing.policies[0].r#match {
+        assert_eq!(ip_cidrs, &expected);
+    } else {
+        panic!();
+    }
+    let stored = fs::read(d.0.join("settings.json")).unwrap();
+    let node = profile::import::preview("trojan://private@example.com:443", &[])
+        .unwrap()
+        .nodes
+        .remove(0);
+    let fingerprint = |routing| {
+        profile::ConnectionInput {
+            node: node.clone(),
+            routing,
+            versions: vec![],
+            core_version: "1.14.4".into(),
+            options: Default::default(),
+        }
+        .fingerprint()
+    };
+    let before = fingerprint(saved.profile.routing.clone());
+    drop(store);
+    let store = SettingsStore::open(d.0.clone()).unwrap();
+    assert_eq!(fingerprint(store.snapshot().profile.routing), before);
+    for (values, bypass, exit) in [
+        (vec!["192.0.2.7/24", "192.0.2.8/24"], false, Action::Direct),
+        (vec!["::1/129"], false, Action::Direct),
+        (vec!["::ffff:192.0.2.1/64"], true, Action::Direct),
+        (vec!["172.19.0.0/16"], true, Action::Direct),
+        (vec!["0.0.0.0/0"], false, Action::Proxy),
+    ] {
+        plan.policies[0].bypass_tun = bypass;
+        plan.policies[0].exit = exit;
+        if let Match::Custom { ip_cidrs, .. } = &mut plan.policies[0].r#match {
+            *ip_cidrs = values.into_iter().map(str::to_owned).collect();
+        }
+        let issue = plan.checked().unwrap_err();
+        assert_eq!(issue.policy_id.as_deref(), Some("typed-ip"));
+        assert_eq!(issue.field.as_deref(), Some("ip"));
+        assert!(store.routing(saved.routing_revision, plan.clone()).is_err());
+        assert_eq!(store.snapshot().routing_revision, saved.routing_revision);
+        assert_eq!(fs::read(d.0.join("settings.json")).unwrap(), stored);
+    }
+}
+#[test]
 fn routing_commit_preserves_other_source_preferences_and_rejects_stale_writes() {
     let d = Directory::new();
     let store = SettingsStore::open(d.0.clone()).unwrap();

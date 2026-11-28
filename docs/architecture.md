@@ -57,9 +57,11 @@ schema 5 使用 nodesRevision、routingRevision、coreRevision、preferencesRevi
 
 profile/connection.rs 的 ConnectionInput 是冻结业务输入；SessionService 统一构造，恢复直接使用成功快照。connectionRevision 独立于节点、路由和下载偏好，新增字段缺省兼容 schema 5。公开状态携带 worker 的实际运行选项，随机路径/密钥不进入有效指纹。
 
-profile/bypass.rs 从有效规则收集目标并验证完整解析结果，ip_network.rs 只共用 IP/CIDR 运算。业务输入保留绕过意图，RunningConnection 另持本次固定地址；后者不持久化、不接受 IPC 提交。普通分流仍由核心匹配，显式绕过在系统路由层优先。
+profile/bypass.rs 从有效规则收集目标并验证完整解析结果。ip_network.rs 仅适配用户输入和错误，用 ipnet 保留合法地址/前缀；规范化及相交使用库能力。设置与 ConnectionInput 保持字符串，worker 的 Targets / Resolved 和路由观察使用 IpNet，配置输出才转回规范字符串并保留既有排序。绕过校验在截断前拒绝 IPv4-mapped IPv6；不聚合用户条件或绕过集合。业务输入保留绕过意图，RunningConnection 另持本次固定地址；后者不持久化、不接受 IPC 提交。普通分流仍由核心匹配，显式绕过在系统路由层优先。
 
-profile/config.rs 用固定材料路径与运行绑定一次编译，DNS 域名投影区分客户端 Fake-IP 回答与核心内部真实 Lookup；缓存、活动 API、绕过 hosts 和排除前缀在同一次编译组装。build_check 保持离线检查，compile_runtime 要求完整运行结果。network/routes.rs 同时核验排除空洞和剩余接管覆盖，不在壳中写系统路由。
+profile/config.rs 用固定材料路径与运行绑定一次编译，DNS 域名投影区分客户端 Fake-IP 回答与核心内部真实 Lookup；缓存、活动 API、绕过 hosts 和排除前缀在同一次编译组装。profile/tun.rs 持有带主机地址的 typed TUN 常量和唯一 Fake-IP 池，配置、业务保护和系统观察共用。build_check 保持离线检查，compile_runtime 要求完整运行结果。
+
+network/routes.rs 只在平台边界适配 default、Darwin 缩写和 scoped IPv6，Windows 原生前缀直接构造 IpNet。先核验排除空洞，再将实际路由、排除集合及既有无需接管范围用 ipnet 聚合证明完整覆盖；不使用手写掩码或区间扫描。Linux 在全部相关表核验排除，只允许单张有效策略表证明覆盖。相关目的记录无效时不能报告就绪，不在壳中写系统路由。
 
 session/tunnel/cache.rs 只派生受保护路径和检查链接，不实现数据库或映射。认证平台层返回核验过的用户身份，缓存按用户稳定隔离；机器级租约保持单写者，候选 check 与正式启动分开。
 

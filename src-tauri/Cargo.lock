@@ -3647,6 +3647,7 @@ version = "0.0.0"
 dependencies = [
  "base64 0.23.1",
  "flate2",
+ "ipnet",
  "libc",
  "objc2",
  "objc2-foundation",

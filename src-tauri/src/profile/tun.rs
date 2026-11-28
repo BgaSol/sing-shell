@@ -1,9 +1,19 @@
+use ipnet::{IpNet, Ipv4Net, Ipv6Net};
+use std::net::{Ipv4Addr, Ipv6Addr};
+
 pub const INTERFACE: &str = if cfg!(target_os = "macos") {
     "utun223"
 } else {
     "sing-shell"
 };
-pub const ADDRESS: [&str; 2] = ["172.19.0.1/30", "fdfe:dcba:9876::1/126"];
+pub const ADDRESS: [IpNet; 2] = [
+    IpNet::V4(Ipv4Net::new_assert(Ipv4Addr::new(172, 19, 0, 1), 30)),
+    IpNet::V6(Ipv6Net::new_assert(
+        Ipv6Addr::new(0xfdfe, 0xdcba, 0x9876, 0, 0, 0, 0, 1),
+        126,
+    )),
+];
+pub const FAKEIP: Ipv4Net = Ipv4Net::new_assert(Ipv4Addr::new(198, 18, 0, 0), 15);
 pub const DNS: [&str; 2] = ["172.19.0.2", "fdfe:dcba:9876::2"];
 
 pub fn require_version(version: &str) -> Result<(), String> {

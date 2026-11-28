@@ -1,5 +1,6 @@
 use super::routing::{Match, Routing};
 use crate::ip_network::{network, overlap};
+use ipnet::IpNet;
 use std::{
     collections::{BTreeMap, BTreeSet},
     net::IpAddr,
@@ -8,24 +9,15 @@ use std::{
 pub const MAX_DOMAINS: usize = 32;
 pub const MAX_PREFIXES: usize = 64;
 
-pub fn validate_address(value: &str) -> Result<(), String> {
-    if value
-        .split('/')
-        .next()
-        .and_then(|s| s.trim().parse::<std::net::Ipv6Addr>().ok())
-        .is_some_and(|ip| ip.to_ipv4_mapped().is_some())
-    {
-        return Err("绕过 TUN 不接受 IPv4-mapped IPv6，请直接填写 IPv4".into());
-    }
-    let net = network(value)?;
-    if matches!(net.0, IpAddr::V6(ip) if ip.to_ipv4_mapped().is_some()) {
+pub fn validate_network(net: IpNet) -> Result<(), String> {
+    if matches!(net.addr(), IpAddr::V6(ip) if ip.to_ipv4_mapped().is_some()) {
         return Err("绕过 TUN 不接受 IPv4-mapped IPv6，请直接填写 IPv4".into());
     }
     for reserved in super::tun::ADDRESS
         .into_iter()
-        .chain([super::config::FAKEIP_RANGE])
+        .chain([super::tun::FAKEIP.into()])
     {
-        if overlap(net, network(reserved)?) {
+        if overlap(net, reserved) {
             return Err("绕过目标与 TUN / DNS 或 Fake-IP 保留网段冲突".into());
         }
     }
@@ -36,7 +28,7 @@ pub fn validate_address(value: &str) -> Result<(), String> {
 pub struct Targets {
     // Domain -> rule name, used only for preparation errors.
     pub domains: BTreeMap<String, String>,
-    pub prefixes: BTreeSet<String>,
+    pub prefixes: BTreeSet<IpNet>,
 }
 impl Targets {
     pub fn collect(routing: &Routing) -> Result<Self, String> {
@@ -55,7 +47,11 @@ impl Targets {
                     .entry(domain.value.clone())
                     .or_insert_with(|| policy.name.clone());
             }
-            targets.prefixes.extend(ip_cidrs.iter().cloned());
+            for value in ip_cidrs {
+                let net = network(value)?;
+                validate_network(net)?;
+                targets.prefixes.insert(net.trunc());
+            }
         }
         if targets.domains.len() > MAX_DOMAINS || targets.prefixes.len() > MAX_PREFIXES {
             return Err("绕过 TUN 最多支持 32 个精确域名和 64 个排除地址 / 网段".into());
@@ -68,7 +64,7 @@ impl Targets {
 #[derive(Clone, Default, Debug, PartialEq, Eq)]
 pub struct Resolved {
     pub hosts: BTreeMap<String, Vec<IpAddr>>,
-    pub prefixes: Vec<String>,
+    pub prefixes: Vec<IpNet>,
 }
 impl Resolved {
     pub fn new(
@@ -90,8 +86,8 @@ impl Resolved {
                 ));
             }
             for address in addresses {
-                let prefix = format!("{address}/{}", if address.is_ipv4() { 32 } else { 128 });
-                validate_address(&prefix)
+                let prefix = IpNet::from(*address);
+                validate_network(prefix)
                     .map_err(|e| format!("{} / {domain}：{e}", targets.domains[domain]))?;
                 prefixes.insert(prefix);
             }
@@ -99,13 +95,9 @@ impl Resolved {
         if prefixes.len() > MAX_PREFIXES {
             return Err("绕过 TUN 的解析结果超过 64 个排除地址 / 网段".into());
         }
-        for prefix in &prefixes {
-            validate_address(prefix)?;
-        }
-        Ok(Self {
-            hosts,
-            prefixes: prefixes.into_iter().collect(),
-        })
+        let mut prefixes: Vec<_> = prefixes.into_iter().collect();
+        prefixes.sort_by_cached_key(ToString::to_string);
+        Ok(Self { hosts, prefixes })
     }
     pub fn validate(&self, routing: &Routing) -> Result<(), String> {
         if &Self::new(routing, self.hosts.clone())? != self {
@@ -121,6 +113,41 @@ mod tests {
     use serde_json::json;
     fn routing() -> Routing {
         serde_json::from_value(json!({"defaultExit":"proxy","policies":[{"id":"rd","name":"RustDesk","exit":"direct","enabled":true,"bypassTun":true,"match":{"kind":"custom","domains":[{"value":"id.example.test","includeSubdomains":false}],"ipCidrs":["203.0.113.0/24"]}}]})).unwrap()
+    }
+    #[test]
+    fn exclusions_keep_each_condition_and_the_existing_string_order_and_limit() {
+        let mut r = routing();
+        if let Match::Custom { domains, ip_cidrs } = &mut r.policies[0].r#match {
+            domains.clear();
+            *ip_cidrs = vec![
+                "203.0.113.2/32".into(),
+                "203.0.113.10/32".into(),
+                "203.0.113.0/24".into(),
+            ];
+        }
+        let result = Resolved::new(&r, BTreeMap::new()).unwrap();
+        assert_eq!(
+            result
+                .prefixes
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>(),
+            ["203.0.113.0/24", "203.0.113.10/32", "203.0.113.2/32"]
+        );
+        if let Match::Custom { ip_cidrs, .. } = &mut r.policies[0].r#match {
+            *ip_cidrs = (1..=64)
+                .map(|last| format!("203.0.113.{last}/32"))
+                .collect();
+            ip_cidrs.push(ip_cidrs[0].clone());
+        }
+        assert_eq!(
+            Resolved::new(&r, BTreeMap::new()).unwrap().prefixes.len(),
+            64
+        );
+        if let Match::Custom { ip_cidrs, .. } = &mut r.policies[0].r#match {
+            ip_cidrs.push("203.0.113.65/32".into());
+        }
+        assert!(Resolved::new(&r, BTreeMap::new()).is_err());
     }
     #[test]
     fn freezes_complete_answers_and_rejects_missing_unsafe_or_extra_results() {
@@ -146,7 +173,7 @@ mod tests {
             .is_err());
         }
         let mut changed = resolved.clone();
-        changed.prefixes.push("192.0.2.9/32".into());
+        changed.prefixes.push("192.0.2.9/32".parse().unwrap());
         assert!(changed.validate(&r).is_err());
     }
     #[test]
@@ -172,7 +199,7 @@ mod tests {
             "172.19.0.0/16",
             "::ffff:192.0.2.1/64",
         ] {
-            assert!(validate_address(p).is_err());
+            assert!(validate_network(network(p).unwrap()).is_err());
         }
     }
 }

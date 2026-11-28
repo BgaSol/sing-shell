@@ -104,6 +104,8 @@ Native TUN Preflight 的 scripts/fakeip-check.mjs 在五原生运行器显式运
 
 纯回归覆盖规则缺省兼容、两处出口切换、精确匹配和保留地址约束、固定结果完整性、DNS 查询响应、双栈排除与剩余路由覆盖、准备任务异常后的资源回收。离线 check 与正式编译分别验证；默认测试不解析真实域名或修改网络。
 
+随机令牌回归直接使用生产生成器登记准备/正式目录，再验证中断恢复与清理；48 位握手和仅清理兼容的 64 位目录记录分别约束，缓存用户摘要保持独立。CIDR 回归覆盖保存重开与指纹、字段错误和失败原字节保留、映射 IPv6、排除计数与排序、TUN 主机地址、Fake-IP 宽/窄规则以及原生路由输出。路由聚合还验证跨族、缺口、非法相关记录和 Linux 跨表，不能以覆盖合并掩盖排除失败。
+
 scripts/bypass-preflight.mjs 在可丢弃五原生运行器保留旧 TUN 的错误 hosts 回答，再启动无 TUN 官方核心验证独立解析入口；Linux 使用物理接口 DNS。提供 SING_SHELL_TEST_CORE 后，显式运行 lib 的 official_bypass_resolver_freezes_results_and_releases_process 测试，通过生产 resolver 路径检查双栈固定结果及进程/目录释放，无 TUN。
 
 生产 network-integration 与实际包验收同时验证精确域名和 IPv4/IPv6 排除、系统真实 DNS、原生有效路由、剩余双栈加密转发、失败候选保留旧 PID/固定 DNS/排除，以及停止和异常清理。Windows 验收夹具直接调用 GetBestRoute2 及接口别名 API，避免 PowerShell/CIM 查询在 ARM64 托管环境阻塞；只读探针不进入正式包。真实 RustDesk 两端 P2P、动态对端发现和第三方 DoH 不属于这些自动化结论，需单独实机验收。

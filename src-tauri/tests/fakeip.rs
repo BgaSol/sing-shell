@@ -261,7 +261,7 @@ fn official_core_restores_domains_uses_real_ipv4_and_keeps_maps_across_reconnect
     let addresses = dns(dns_port, 1);
     assert_eq!(addresses.len(), 1);
     let fake = addresses[0];
-    assert!(matches!(fake,IpAddr::V4(ip) if profile::config::fakeip(ip)));
+    assert!(matches!(fake,IpAddr::V4(ip) if profile::tun::FAKEIP.contains(&ip)));
     assert!(dns(dns_port, 28).is_empty());
     // Dual-stack resolution may select the deliberately broken IPv6 exit.
     let initial_attempt = tls(socks(mixed_port, fake), client_tls.clone());

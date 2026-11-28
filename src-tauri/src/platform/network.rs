@@ -1,5 +1,6 @@
 mod routes;
 use super::process::record::{self, Kind};
+use ipnet::IpNet;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 pub fn record(root: &Path, pid: u32, executable: &Path) -> Result<(), String> {
@@ -43,7 +44,7 @@ pub fn interface_name() -> &'static str {
 }
 
 #[cfg(windows)]
-pub fn observe_expected(excluded: &[String]) -> Result<Observation, String> {
+pub fn observe_expected(excluded: &[IpNet]) -> Result<Observation, String> {
     use windows_sys::Win32::NetworkManagement::IpHelper::{
         FreeMibTable, GetAdaptersAddresses, GetIpForwardTable2, IP_ADAPTER_ADDRESSES_LH,
         MIB_IPFORWARD_TABLE2,
@@ -86,24 +87,15 @@ pub fn observe_expected(excluded: &[String]) -> Result<Observation, String> {
                             match (*a.Address.lpSockaddr).sa_family {
                                 AF_INET => {
                                     let address = &*(a.Address.lpSockaddr as *const windows_sys::Win32::Networking::WinSock::SOCKADDR_IN);
-                                    result.ipv4 |= std::net::Ipv4Addr::from(
+                                    result.ipv4 |= std::net::IpAddr::V4(std::net::Ipv4Addr::from(
                                         address.sin_addr.S_un.S_addr.to_ne_bytes(),
-                                    )
-                                    .to_string()
-                                        == crate::profile::tun::ADDRESS[0]
-                                            .split('/')
-                                            .next()
-                                            .unwrap();
+                                    )) == crate::profile::tun::ADDRESS[0].addr();
                                 }
                                 AF_INET6 => {
                                     let address = &*(a.Address.lpSockaddr as *const windows_sys::Win32::Networking::WinSock::SOCKADDR_IN6);
-                                    result.ipv6 |=
-                                        std::net::Ipv6Addr::from(address.sin6_addr.u.Byte)
-                                            .to_string()
-                                            == crate::profile::tun::ADDRESS[1]
-                                                .split('/')
-                                                .next()
-                                                .unwrap();
+                                    result.ipv6 |= std::net::IpAddr::V6(std::net::Ipv6Addr::from(
+                                        address.sin6_addr.u.Byte,
+                                    )) == crate::profile::tun::ADDRESS[1].addr();
                                 }
                                 _ => {}
                             }
@@ -121,37 +113,36 @@ pub fn observe_expected(excluded: &[String]) -> Result<Observation, String> {
                     (*table).Table.as_ptr(),
                     (*table).NumEntries as usize,
                 );
-                let mut v4 = Vec::new();
-                let mut v6 = Vec::new();
-                for route in routes.iter().filter(|r| r.InterfaceIndex == index) {
-                    let prefix = route.DestinationPrefix.PrefixLength;
-                    let address = route.DestinationPrefix.Prefix;
-                    match address.si_family {
-                        AF_INET => v4.push(format!(
-                            "{}/{}",
-                            std::net::Ipv4Addr::from(
-                                address.Ipv4.sin_addr.S_un.S_addr.to_ne_bytes()
-                            ),
-                            prefix
-                        )),
-                        AF_INET6 => v6.push(format!(
-                            "{}/{}",
-                            std::net::Ipv6Addr::from(address.Ipv6.sin6_addr.u.Byte),
-                            prefix
-                        )),
-                        _ => {}
+                let coverage = (|| {
+                    let mut nets = Vec::new();
+                    for route in routes.iter().filter(|r| r.InterfaceIndex == index) {
+                        let prefix = route.DestinationPrefix.PrefixLength;
+                        let address = route.DestinationPrefix.Prefix;
+                        let ip = match address.si_family {
+                            AF_INET => std::net::IpAddr::V4(std::net::Ipv4Addr::from(
+                                address.Ipv4.sin_addr.S_un.S_addr.to_ne_bytes(),
+                            )),
+                            AF_INET6 => std::net::IpAddr::V6(std::net::Ipv6Addr::from(
+                                address.Ipv6.sin6_addr.u.Byte,
+                            )),
+                            _ => continue,
+                        };
+                        nets.push(IpNet::new(ip, prefix).map_err(|_| "系统路由前缀无效")?);
                     }
-                }
-                result.routes = routes::matches(v4.iter().map(String::as_str), excluded, false)
-                    && routes::matches(v6.iter().map(String::as_str), excluded, true);
+                    Ok::<_, String>(
+                        routes::matches(&nets, excluded, false)
+                            && routes::matches(&nets, excluded, true),
+                    )
+                })();
                 FreeMibTable(table.cast());
+                result.routes = coverage?;
             }
         }
         Ok(result)
     }
 }
 #[cfg(unix)]
-pub fn observe_expected(excluded: &[String]) -> Result<Observation, String> {
+pub fn observe_expected(excluded: &[IpNet]) -> Result<Observation, String> {
     let mut result = Observation::default();
     unsafe {
         let mut first = std::ptr::null_mut();
@@ -168,16 +159,15 @@ pub fn observe_expected(excluded: &[String]) -> Result<Observation, String> {
                     match (*item.ifa_addr).sa_family as i32 {
                         libc::AF_INET => {
                             let address = &*(item.ifa_addr as *const libc::sockaddr_in);
-                            result.ipv4 |=
-                                std::net::Ipv4Addr::from(address.sin_addr.s_addr.to_ne_bytes())
-                                    .to_string()
-                                    == crate::profile::tun::ADDRESS[0].split('/').next().unwrap();
+                            result.ipv4 |= std::net::IpAddr::V4(std::net::Ipv4Addr::from(
+                                address.sin_addr.s_addr.to_ne_bytes(),
+                            )) == crate::profile::tun::ADDRESS[0].addr();
                         }
                         libc::AF_INET6 => {
                             let address = &*(item.ifa_addr as *const libc::sockaddr_in6);
-                            result.ipv6 |= std::net::Ipv6Addr::from(address.sin6_addr.s6_addr)
-                                .to_string()
-                                == crate::profile::tun::ADDRESS[1].split('/').next().unwrap();
+                            result.ipv6 |= std::net::IpAddr::V6(std::net::Ipv6Addr::from(
+                                address.sin6_addr.s6_addr,
+                            )) == crate::profile::tun::ADDRESS[1].addr();
                         }
                         _ => {}
                     }
@@ -273,9 +263,8 @@ pub fn require_fakeip_clear() -> Result<(), String> {
                         .position(|&c| c == 0)
                         .unwrap_or(interface.Alias.len())],
                 ) == interface_name();
-            !own && routes::conflicts_with_fakeip(&format!(
-                "{}/{}",
-                std::net::Ipv4Addr::from(
+            !own && IpNet::new(
+                std::net::IpAddr::V4(std::net::Ipv4Addr::from(
                     route
                         .DestinationPrefix
                         .Prefix
@@ -283,10 +272,12 @@ pub fn require_fakeip_clear() -> Result<(), String> {
                         .sin_addr
                         .S_un
                         .S_addr
-                        .to_ne_bytes()
-                ),
-                route.DestinationPrefix.PrefixLength
-            ))
+                        .to_ne_bytes(),
+                )),
+                route.DestinationPrefix.PrefixLength,
+            )
+            .map(routes::conflicts_with_fakeip)
+            .unwrap_or(true)
         });
         FreeMibTable(table.cast());
         conflict
@@ -305,12 +296,15 @@ pub fn require_fakeip_clear() -> Result<(), String> {
         }
         let rows: Vec<serde_json::Value> =
             serde_json::from_slice(&output.stdout).map_err(|_| "系统路由输出无效")?;
-        rows.iter().any(|row| {
-            row["dev"].as_str() != Some(interface_name())
-                && row["dst"]
-                    .as_str()
-                    .is_some_and(routes::conflicts_with_fakeip)
-        })
+        let mut conflict = false;
+        for row in rows
+            .iter()
+            .filter(|row| row["dev"].as_str() != Some(interface_name()))
+        {
+            let value = row["dst"].as_str().ok_or("系统路由缺少目的网段")?;
+            conflict |= routes::conflicts_with_fakeip(routes::destination(value, false)?);
+        }
+        conflict
     };
     #[cfg(target_os = "macos")]
     let conflict = {
@@ -318,15 +312,13 @@ pub fn require_fakeip_clear() -> Result<(), String> {
         if !output.status.success() {
             return Err("无法核对 Fake-IP 地址池的路由占用".into());
         }
-        String::from_utf8_lossy(&output.stdout).lines().any(|line| {
-            let mut columns = line.split_whitespace();
-            let destination = columns.next().unwrap_or("");
-            !columns.any(|part| part == interface_name())
-                && routes::conflicts_with_fakeip(destination)
-        })
+        routes::macos_fakeip_conflict(&String::from_utf8_lossy(&output.stdout), interface_name())?
     };
     if conflict {
-        Err("当前网络已使用 Fake-IP 保留网段 198.18.0.0/15，请处理地址冲突后重新连接".into())
+        Err(format!(
+            "当前网络已使用 Fake-IP 保留网段 {}，请处理地址冲突后重新连接",
+            crate::profile::tun::FAKEIP
+        ))
     } else {
         Ok(())
     }

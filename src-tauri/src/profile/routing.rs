@@ -1,5 +1,6 @@
+use ipnet::{IpNet, Ipv4Net, Ipv6Net};
 use serde::{Deserialize, Serialize};
-use std::net::IpAddr;
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Issue {
@@ -99,15 +100,21 @@ impl Default for Routing {
         }
     }
 }
-pub const PRIVATE_NETWORKS: &[&str] = &[
-    "127.0.0.0/8",
-    "10.0.0.0/8",
-    "172.16.0.0/12",
-    "192.168.0.0/16",
-    "169.254.0.0/16",
-    "::1/128",
-    "fc00::/7",
-    "fe80::/10",
+pub const PRIVATE_NETWORKS: [IpNet; 8] = [
+    IpNet::V4(Ipv4Net::new_assert(Ipv4Addr::new(127, 0, 0, 0), 8)),
+    IpNet::V4(Ipv4Net::new_assert(Ipv4Addr::new(10, 0, 0, 0), 8)),
+    IpNet::V4(Ipv4Net::new_assert(Ipv4Addr::new(172, 16, 0, 0), 12)),
+    IpNet::V4(Ipv4Net::new_assert(Ipv4Addr::new(192, 168, 0, 0), 16)),
+    IpNet::V4(Ipv4Net::new_assert(Ipv4Addr::new(169, 254, 0, 0), 16)),
+    IpNet::V6(Ipv6Net::new_assert(Ipv6Addr::LOCALHOST, 128)),
+    IpNet::V6(Ipv6Net::new_assert(
+        Ipv6Addr::new(0xfc00, 0, 0, 0, 0, 0, 0, 0),
+        7,
+    )),
+    IpNet::V6(Ipv6Net::new_assert(
+        Ipv6Addr::new(0xfe80, 0, 0, 0, 0, 0, 0, 0),
+        10,
+    )),
 ];
 pub fn domain(value: &str) -> Result<String, String> {
     let value = value.trim().trim_end_matches('.');
@@ -136,8 +143,7 @@ pub fn domain(value: &str) -> Result<String, String> {
     }
     Ok(host)
 }
-pub use crate::ip_network::network;
-use crate::ip_network::overlap;
+use crate::ip_network::{network, overlap};
 impl Routing {
     pub fn normalized(&self) -> Result<Self, String> {
         self.checked().map_err(|e| e.message)
@@ -209,13 +215,11 @@ impl Routing {
                     for (i, value) in ip_cidrs.iter_mut().enumerate() {
                         let net = network(value).map_err(|e| issue("ip", Some(i), &e))?;
                         if p.bypass_tun {
-                            super::bypass::validate_address(value)
+                            super::bypass::validate_network(net)
                                 .map_err(|e| issue("ip", Some(i), &e))?;
                         }
                         if p.exit == Action::Proxy
-                            && PRIVATE_NETWORKS
-                                .iter()
-                                .any(|n| overlap(net, network(n).unwrap()))
+                            && PRIVATE_NETWORKS.iter().any(|n| overlap(net, *n))
                         {
                             return Err(issue(
                                 "ip",
@@ -223,7 +227,7 @@ impl Routing {
                                 "本机和局域网固定直连；全局出口请修改默认规则",
                             ));
                         }
-                        *value = format!("{}/{}", net.0, net.1);
+                        *value = net.trunc().to_string();
                         if !keys.insert(value.clone()) {
                             return Err(issue("ip", Some(i), "条件重复"));
                         }
