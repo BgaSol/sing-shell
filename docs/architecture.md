@@ -5,7 +5,7 @@
 ## 所有权与业务链路
 
 - `main.rs` 装配启动、IPC 注册与窗口事件；commands.rs 负责薄命令适配和原生文件框，命令调用用例，不直接编排下载。
-- `profile/service.rs` 管理节点导入票据与名称/标签事务；`profile/routing.rs` 是有序闭合策略模型；`profile/config.rs` 将固定输入编译为 sing-box 配置，不自行匹配流量。
+- `profile/catalog.rs` 负责明确来源归属、节点对应和来源内同步；`profile/service.rs` 管理共用预览票据与手动节点事务；`profile/subscriptions.rs` 负责一个在途获取、刷新、更换地址和取消。`profile/import.rs` 及 Clash / 链接适配只提取闭合节点参数，订阅规则不参与配置编译。`profile/routing.rs` 是有序闭合策略模型；`profile/config.rs` 将固定输入编译为 sing-box 配置，不自行匹配流量。
 - SettingsStore 串行原子写入，节点、分流、核心与下载偏好分别校对修订。分流保存时原子合并来源增删及更新偏好，内容版本不写入用户规则表。
 - RuleService 复用 Application 已有后台唤醒循环，一次处理一个固定来源，读取网络偏好快照，下载、核心校验后原子发布不可变版本索引。运行、候选、恢复、包内引用保留，固定目录回收无引用内容。
 - SessionService 接纳 `connect(nodeId)`、保存规则后应用、停止和一次恢复，冻结节点参数、有序规则、具体来源及核心版本。托盘、页面和退出使用相同的实际运行事实。
@@ -33,6 +33,8 @@ random.rs 复用 Rustls/Ring 的安全随机源，统一生成 24 字节、48 �
 
 四页为节点、分流、活动、设置，设置采用常规/更新/高级页内分类。main.ts 只装配，api.ts/ contracts.ts 分开公开 IPC 与类型，app-state.ts 独占配置读取合并。写中触发刷新会强制再读，旧响应不能覆盖写后结果；轻量会话携带修订，变化才读取配置。活动和日志按当前视图与窗口可见性读取。Logs 在 Rust 统一处理 UTF-8、ANSI 和可见文本脱敏，只存有限色名的文字片段；原始 stdout capture 与展示隔离。前端日志读取和 DOM 独立于连接/会话事件，复用主时钟，代次失效丢弃迟到页，暂停不继续拉取。
 
+节点页的 node-model.ts 只派生来源内筛选和显示顺序，node-subscriptions.ts 管理表单、操作回执与取消。节点和来源按钮保持稳定 DOM，任务进度复用既有时钟单独读取，不重建表单。保存成功与后续重读错误分别处理。订阅使用普通权限 reqwest 直访地址，禁用更新镜像和隐式代理选择；SubscriptionFetch 纳入现有退出等待，NodeRemoval 串行接纳断开与删除，Stop / Quit 保持优先。
+
 activity-model.ts 的 ActivityReader 独占连接查询、全局游标与在途读取，按代次丢弃离页、隐藏、切视图及会话变化后的迟到结果；重复刷新只合并一次待读。activity.ts 负责视图编排和会话内 sequence 标识的稳定行，同一查询页按核心出口分组为双轨，未知出口独立保留；不引入第二套后端过滤或全量历史缓存。会话 summary 与本页计数分开。事件保留自己的在途标记和应用级游标，日志继续使用 LogReader；不抽取通用读取基类或修改 worker 协议。
 
 分流使用 profile/change.rs 的有限操作，在 SettingsStore 写锁内构造完整候选并原子保存，与来源偏好一起提交；没有页面整表草稿。模态表单一次提交，开关/出口/顺序自动保存；连接入口等待本前端在途网络设置写入。SessionService 的运行指纹是待应用的唯一依据，后台来源版本更新仍独立于 routingRevision。
@@ -49,7 +51,7 @@ SessionService 的模式转换先检查目标资格，再真实停止、清理�
 
 ## 持久化与恢复
 
-schema 5 使用 nodesRevision、routingRevision、coreRevision、preferencesRevision。公开 DTO 排除 NodeSpec、lastConnection、控制密钥。旧代结构和损坏文件保留原件并阻止写入/恢复；显式备份初始化建立新结构，不做双读双写或迁移。
+schema 6 使用 nodesRevision、routingRevision、coreRevision、preferencesRevision 和 connectionRevision。节点与订阅同属一个目录，来源自身 revision 核对在途获取资格，节点改选等无关写入按最新设置合并。公开 DTO 排除私有 URL、NodeSpec、lastConnection、控制密钥。schema 5 只做一次闭合迁移，私有备份后保留所有节点和既有意图；失败不覆盖原件，更旧、未知和损坏结构仍阻止写入/恢复，不做双读双写或通用迁移框架。
 
 最后成功连接保存固定 NodeSpec、有序规则、逐来源版本和核心版本。名称/标签、禁用策略内容、更新频率、随机端口/密钥不影响有效运行指纹。主动停止撤销恢复意图，内部退出清理保留意图；一次恢复不套用最新草稿，材料缺失或平台要求交互授权时等待手动连接。
 
@@ -61,7 +63,7 @@ schema 5 使用 nodesRevision、routingRevision、coreRevision、preferencesRevi
 
 ## 连接输入与 DNS 编译
 
-profile/connection.rs 的 ConnectionInput 是冻结业务输入；SessionService 统一构造，恢复直接使用成功快照。connectionRevision 独立于节点、路由和下载偏好，新增字段缺省兼容 schema 5。公开状态携带 worker 的实际运行选项，随机路径/密钥不进入有效指纹。
+profile/connection.rs 的 ConnectionInput 是冻结业务输入；SessionService 统一构造，恢复先核对目录资格，再使用成功快照。节点更新和移除不改变实际输入，另派生 current / updated / removed；应用设置保留实际节点，已移除节点拒绝重新应用。启动确认在同次设置写入中核对 ID、归属和参数，防止迟到回执恢复失效记录。connectionRevision 独立于节点、路由和下载偏好。公开状态携带 worker 的实际运行选项，随机路径/密钥不进入有效指纹。
 
 profile/bypass.rs 从有效规则收集目标并验证完整解析结果。ip_network.rs 仅适配用户输入和错误，用 ipnet 保留合法地址/前缀；规范化及相交使用库能力。设置与 ConnectionInput 保持字符串，worker 的 Targets / Resolved 和路由观察使用 IpNet，配置输出才转回规范字符串并保留既有排序。绕过校验在截断前拒绝 IPv4-mapped IPv6；不聚合用户条件或绕过集合。业务输入保留绕过意图，RunningConnection 另持本次固定地址；后者不持久化、不接受 IPC 提交。普通分流仍由核心匹配，显式绕过在系统路由层优先。
 

@@ -1,4 +1,5 @@
 pub mod bypass;
+pub mod catalog;
 pub mod change;
 pub mod config;
 pub mod connection;
@@ -6,6 +7,7 @@ pub use connection::{ConnectionInput, ConnectionOptions};
 pub mod import;
 pub mod routing;
 pub mod service;
+pub mod subscriptions;
 pub mod tun;
 
 use serde::{Deserialize, Serialize};
@@ -374,7 +376,7 @@ fn validate_uuid(value: &str) -> Result<(), String> {
 pub struct Node {
     pub id: String,
     pub name: String,
-    pub source: String,
+    pub origin: catalog::NodeOrigin,
     pub tags: Vec<String>,
     pub spec: NodeSpec,
 }
@@ -383,7 +385,7 @@ pub struct Node {
 pub struct NodeSummary {
     pub id: String,
     pub name: String,
-    pub source: String,
+    pub origin: catalog::NodeOrigin,
     pub tags: Vec<String>,
     pub protocol: String,
     pub server: String,
@@ -395,7 +397,7 @@ impl Node {
         NodeSummary {
             id: self.id.clone(),
             name: self.name.clone(),
-            source: self.source.clone(),
+            origin: self.origin.clone(),
             tags: self.tags.clone(),
             protocol: self.spec.protocol().into(),
             server: server.into(),
@@ -416,6 +418,7 @@ pub enum Mode {
 pub struct Profile {
     pub mode: Mode,
     pub nodes: Vec<Node>,
+    pub subscriptions: Vec<catalog::Subscription>,
     pub selected_node: Option<String>,
     pub routing: routing::Routing,
     #[serde(default)]
@@ -426,6 +429,7 @@ impl Default for Profile {
         Self {
             mode: Mode::Generated,
             nodes: vec![],
+            subscriptions: vec![],
             selected_node: None,
             routing: Default::default(),
             connection: Default::default(),
@@ -437,6 +441,7 @@ impl Default for Profile {
 pub struct PublicProfile {
     pub mode: Mode,
     pub nodes: Vec<NodeSummary>,
+    pub subscriptions: Vec<catalog::SubscriptionSummary>,
     pub selected_node: Option<String>,
     pub routing: routing::Routing,
     pub connection: ConnectionOptions,
@@ -446,6 +451,7 @@ impl Profile {
         PublicProfile {
             mode: self.mode,
             nodes: self.nodes.iter().map(Node::summary).collect(),
+            subscriptions: self.subscriptions.iter().map(|s| s.summary(self)).collect(),
             selected_node: self.selected_node.clone(),
             routing: self.routing.clone(),
             connection: self.connection,
@@ -459,6 +465,7 @@ impl Profile {
             .and_then(|id| self.nodes.iter().find(|n| &n.id == id))
     }
     pub fn validate(&self) -> Result<(), String> {
+        catalog::validate(self)?;
         if self.nodes.len() > 2000 {
             return Err("最多保存 2,000 个节点".into());
         }

@@ -420,6 +420,13 @@ fn main() {
             profile_rename_node,
             profile_delete_node,
             profile_import_commit,
+            subscription_prepare,
+            subscription_task,
+            subscription_cancel,
+            subscription_commit,
+            subscription_refresh,
+            subscription_rename,
+            subscription_remove,
             routing_change,
             set_connection_options,
         ])

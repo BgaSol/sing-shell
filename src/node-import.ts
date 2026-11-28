@@ -130,10 +130,11 @@ export async function importNodes(
     const selected = ticket;
     const ok = await modal.run(async () => {
       await core.profileCommit(selected, previewRevision);
-      await changed();
     });
-    if (ok) modal.close();
-    else {
+    if (ok) {
+      modal.close();
+      await changed();
+    } else {
       ticket = null;
       commit.disabled = true;
       parsed = -1;

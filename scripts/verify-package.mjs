@@ -65,16 +65,16 @@ function upgrade(executable,isImage=false,destination=candidate,destinationRoot=
     fs.mkdirSync(path.join(managedData,'updates/engine'),{recursive:true});fs.copyFileSync(officialArchive,path.join(managedData,'updates/engine/package.bin'));
     if(!old)fs.writeFileSync(path.join(managedData,'updates/engine/prepared.json'),JSON.stringify({schemaVersion:2,reference,origin:'required',generation:0}));
     fs.writeFileSync(path.join(managedData,'recovery-config.json'),'{"outbounds":[{"type":"direct"}]}');
-    (isImage?appimageSmoke:smoke)(executable,'published old version reads its managed core and schema',from,{SING_SHELL_TEST_DATA:managedData,EXPECTED_CONFIG:config,EXPECTED_LEGACY:old?'1':''});
+    (isImage?appimageSmoke:smoke)(executable,'published old version reads its managed core and schema',from,{SING_SHELL_TEST_DATA:managedData,EXPECTED_CONFIG:config,EXPECTED_LEGACY:old?'1':'',EXPECTED_SCHEMA:'5'});
     managedOriginal=fs.readFileSync(path.join(managedData,'settings.json'));
   }
   const env={SING_SHELL_TEST_DATA:data,EXPECTED_CONFIG:config,EXPECTED_LEGACY:old?'1':''};
-  (isImage?appimageSmoke:smoke)(executable,'signed previous version starts with its own settings schema',from,env);const originalSettings=fs.readFileSync(path.join(data,'settings.json'));
+  (isImage?appimageSmoke:smoke)(executable,'signed previous version starts with its own settings schema',from,{...env,EXPECTED_SCHEMA:from===version?'6':'5'});const originalSettings=fs.readFileSync(path.join(data,'settings.json'));
   run(driver,[driverInput(destination,destinationRoot,executable,data,false,from)],isImage?{APPIMAGE:executable,APPIMAGE_EXTRACT_AND_RUN:'1'}:{});
   if(process.platform==='win32')run('powershell.exe',['-NoProfile','-Command','$deadline=[DateTime]::UtcNow.AddSeconds(120); do { try { $version=[System.Diagnostics.FileVersionInfo]::GetVersionInfo($env:SING_SHELL_UPGRADE_EXECUTABLE).ProductVersion; if($version -eq $env:SING_SHELL_UPGRADE_VERSION){exit 0} } catch {} Start-Sleep -Milliseconds 250 } while([DateTime]::UtcNow -lt $deadline); throw "NSIS did not replace the executable within 120 seconds"'],{SING_SHELL_UPGRADE_EXECUTABLE:executable,SING_SHELL_UPGRADE_VERSION:destination.version});
   let result;const deadline=Date.now()+60_000;do{result=spawnSync(process.execPath,['scripts/smoke.mjs',executable],{encoding:'utf8',windowsHide:true,timeout:35_000,env:{...process.env,...env,EXPECTED_CONFIG:old?'':config,EXPECTED_INCOMPATIBLE:old?'1':'',EXPECTED_VERSION:destination.version,EXPECTED_LEGACY:'',APPIMAGE_EXTRACT_AND_RUN:'1',WEBKIT_DISABLE_DMABUF_RENDERER:'1'}});if(result.status===0)break;Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,500);}while(Date.now()<deadline);
   assert.equal(result.status,0,`upgraded executable did not confirm ${destination.version}: ${result.stdout}\n${result.stderr}`);
-  if(old)assert.deepEqual(fs.readFileSync(path.join(data,'settings.json')),originalSettings,'new major version preserves the exact old settings and refuses implicit restoration');else{const saved=JSON.parse(fs.readFileSync(path.join(data,'settings.json')));assert.equal(saved.schemaVersion,5);assert.equal(saved.configPath,config);assert.deepEqual(saved.coreSource,{mode:'external',path:official});}
+  if(old)assert.deepEqual(fs.readFileSync(path.join(data,'settings.json')),originalSettings,'new major version preserves the exact old settings and refuses implicit restoration');else{const saved=JSON.parse(fs.readFileSync(path.join(data,'settings.json')));assert.equal(saved.schemaVersion,6);assert.equal(saved.configPath,config);assert.deepEqual(saved.coreSource,{mode:'external',path:official});}
   assert.equal(fs.readFileSync(config,'utf8'),'{"outbounds":[{"type":"direct"}]}');
   if(managedData){
     (isImage?appimageSmoke:smoke)(executable,'upgraded package preserves managed settings and existing core bytes',destination.version,{SING_SHELL_TEST_DATA:managedData,EXPECTED_INCOMPATIBLE:old?'1':''});

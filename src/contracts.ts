@@ -58,15 +58,51 @@ export interface RoutingResult {
 export interface NodeSummary {
   id: string;
   name: string;
-  source: string;
+  origin: NodeOrigin;
   protocol: string;
   server: string;
   port: number;
   tags: string[];
 }
+export type NodeOrigin =
+  | { kind: "manual" }
+  | { kind: "subscription"; id: string };
+export interface SubscriptionSummary {
+  id: string;
+  name: string;
+  host: string;
+  revision: number;
+  updatedAt: number;
+  count: number;
+}
+export interface ImportPreview {
+  ticket: number;
+  nodesRevision: number;
+  items: {
+    line: number;
+    node: NodeSummary | null;
+    error: string | null;
+    duplicate: boolean;
+  }[];
+}
+export interface NodeChanges {
+  added: number;
+  updated: number;
+  removed: number;
+}
+export interface SubscriptionTask {
+  operationId: number;
+  sourceId: string | null;
+  phase: string;
+  preview: ImportPreview | null;
+  changes: NodeChanges | null;
+  error: string | null;
+  skipped: number;
+}
 export interface Profile {
   mode: "generated" | "externalConfig";
   nodes: NodeSummary[];
+  subscriptions: SubscriptionSummary[];
   selectedNode: string | null;
   routing: Routing;
   connection: ConnectionOptions;
@@ -253,6 +289,7 @@ export interface CoreState {
   canSelectNode: boolean;
   canConnect: boolean;
   canStop: boolean;
+  canApply: boolean;
   canImport: boolean;
   canRetry: boolean;
   authorizationStage:
@@ -264,6 +301,7 @@ export interface CoreState {
   phase: SessionPhase;
   pendingChanges: boolean;
   runningNode: NodeSummary | null;
+  runningNodeState: "none" | "current" | "updated" | "removed";
   runningConnectionOptions: ConnectionOptions | null;
   runningBypass: boolean;
   sessionId: string | null;

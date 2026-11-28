@@ -13,7 +13,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Snapshot {
     pub revision: u64,
@@ -21,7 +21,7 @@ pub struct Snapshot {
     #[serde(flatten)]
     pub profile: PublicProfile,
 }
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Preview {
     pub ticket: u64,
@@ -39,16 +39,23 @@ struct Pending {
     id: u64,
     created: Instant,
     nodes: Vec<Node>,
+    subscription: Option<(
+        super::subscriptions::Draft,
+        u64,
+        Arc<std::sync::atomic::AtomicBool>,
+    )>,
 }
 #[derive(Default)]
 struct PreviewState {
     next: u64,
     pending: Option<Pending>,
+    subscription_owner: Option<u64>,
 }
 impl PreviewState {
     fn invalidate(&mut self) -> u64 {
         self.next += 1;
         self.pending = None;
+        self.subscription_owner = None;
         self.next
     }
     fn publish(&mut self, id: u64, nodes: Vec<Node>, cancelled: bool) -> Result<(), String> {
@@ -59,6 +66,7 @@ impl PreviewState {
             id,
             created: Instant::now(),
             nodes,
+            subscription: None,
         });
         Ok(())
     }
@@ -100,44 +108,16 @@ impl Service {
         if input.len() > import::MAX_BYTES {
             return Err("导入内容超过 2 MiB".into());
         }
-        let formatted;
-        let input = if (input.trim_start().starts_with('/')
-            || input.trim_start().starts_with('{')
-            || input.trim_start().starts_with('['))
-            && serde_json::from_str::<serde_json::Value>(input).is_err()
-        {
-            let directory = self.store.root.join("import");
-            crate::private_files::directory(&directory)?;
-            let source = directory.join("source.jsonc");
-            crate::private_files::write(&source, input.as_bytes())?;
-            struct Cleanup(std::path::PathBuf);
-            impl Drop for Cleanup {
-                fn drop(&mut self) {
-                    let _ = std::fs::remove_file(&self.0);
-                }
-            }
-            let _cleanup = Cleanup(source.clone());
-            let core = settings
-                .selected_path(&self.store.root)
-                .map_err(|_| "JSONC 提取需要等待核心就绪")?;
-            formatted = self
-                .runtime
-                .format_config(&core, &source, &_op.cancel)
-                .map_err(|_| "核心未能读取此 JSONC；原文件未被修改，导入尚未提交")?;
-            formatted.as_str()
-        } else {
-            input
-        };
-        let preview = import::preview(input, &settings.profile.nodes)?;
+        let normalized = self.normalize(input, &_op.cancel)?;
+        let preview = import::preview(&normalized, &settings.profile.nodes)?;
         let nodes = preview
             .nodes
             .into_iter()
-            .enumerate()
-            .map(|(index, mut n)| {
-                n.id = format!("node-{}-{id}-{index}", crate::logs::now());
-                n
+            .map(|mut n| {
+                n.id = format!("node-{}", crate::random::token()?);
+                Ok(n)
             })
-            .collect();
+            .collect::<Result<Vec<_>, String>>()?;
         self.preview
             .lock()
             .unwrap()
@@ -148,9 +128,147 @@ impl Service {
             items: preview.items,
         })
     }
+    pub(crate) fn normalize(
+        &self,
+        input: &str,
+        cancel: &std::sync::atomic::AtomicBool,
+    ) -> Result<String, String> {
+        if input.len() > import::MAX_BYTES {
+            return Err("导入内容超过 2 MiB".into());
+        }
+        if (input.trim_start().starts_with('/')
+            || input.trim_start().starts_with('{')
+            || input.trim_start().starts_with('['))
+            && serde_json::from_str::<serde_json::Value>(input).is_err()
+        {
+            let directory = self.store.root.join("import");
+            crate::private_files::directory(&directory)?;
+            let source = directory.join(format!("{}.jsonc", crate::random::token()?));
+            crate::private_files::write(&source, input.as_bytes())?;
+            struct Cleanup(std::path::PathBuf);
+            impl Drop for Cleanup {
+                fn drop(&mut self) {
+                    let _ = std::fs::remove_file(&self.0);
+                }
+            }
+            let _cleanup = Cleanup(source.clone());
+            let core = self
+                .store
+                .snapshot()
+                .selected_path(&self.store.root)
+                .map_err(|_| "JSONC 提取需要等待核心就绪")?;
+            let formatted = self
+                .runtime
+                .format_config(&core, &source, cancel)
+                .map_err(|_| "核心未能读取此 JSONC；原文件未被修改，导入尚未提交")?;
+            if formatted.len() > import::MAX_BYTES {
+                return Err("格式化后内容超过 2 MiB".into());
+            }
+            Ok(formatted)
+        } else {
+            Ok(input.into())
+        }
+    }
     pub fn cancel(&self) {
+        let mut state = self.preview.lock().unwrap();
+        if state.subscription_owner.is_none()
+            && state
+                .pending
+                .as_ref()
+                .is_none_or(|p| p.subscription.is_none())
+        {
+            state.invalidate();
+        }
+        self.gate.cancel_kind(|k| k == Kind::Import);
+    }
+    pub(crate) fn cancel_all(&self) {
         self.preview.lock().unwrap().invalidate();
         self.gate.cancel_kind(|k| k == Kind::Import);
+    }
+    pub(crate) fn cancel_subscription(&self, owner: u64) {
+        let mut state = self.preview.lock().unwrap();
+        if state.subscription_owner == Some(owner)
+            || state.pending.as_ref().is_some_and(|p| {
+                p.subscription
+                    .as_ref()
+                    .is_some_and(|(_, id, _)| *id == owner)
+            })
+        {
+            state.invalidate();
+        }
+    }
+    pub(crate) fn reserve_subscription(&self, owner: u64) -> u64 {
+        let mut state = self.preview.lock().unwrap();
+        let id = state.invalidate();
+        state.subscription_owner = Some(owner);
+        id
+    }
+    pub(crate) fn prepare_subscription(
+        &self,
+        draft: super::subscriptions::Draft,
+        parsed: import::Preview,
+        owner: u64,
+        ticket: u64,
+        cancel: Arc<std::sync::atomic::AtomicBool>,
+    ) -> Result<Preview, String> {
+        let settings = self.store.snapshot();
+        let retained = settings
+            .profile
+            .nodes
+            .iter()
+            .filter(|node| {
+                draft
+                    .id
+                    .as_ref()
+                    .is_none_or(|id| !node.origin.belongs_to(id))
+            })
+            .count();
+        if retained + parsed.nodes.len() > 2000 {
+            return Err("最多保存 2,000 个节点，请先删除不需要的节点或订阅".into());
+        }
+        let mut state = self.preview.lock().unwrap();
+        state.publish(ticket, parsed.nodes, cancel.load(Ordering::Acquire))?;
+        state.pending.as_mut().unwrap().subscription = Some((draft, owner, cancel));
+        Ok(Preview {
+            ticket,
+            nodes_revision: self.store.snapshot().nodes_revision,
+            items: parsed.items,
+        })
+    }
+    pub fn commit_subscription(
+        &self,
+        ticket: u64,
+    ) -> Result<(String, super::catalog::Changes), String> {
+        let _op = self.gate.begin(Kind::Profile)?;
+        let mut state = self.preview.lock().unwrap();
+        if state
+            .pending
+            .as_ref()
+            .is_some_and(|p| p.created.elapsed() >= Duration::from_secs(600))
+        {
+            state.pending = None;
+        }
+        let pending = state
+            .pending
+            .as_ref()
+            .filter(|p| p.id == ticket && p.created.elapsed() < Duration::from_secs(600))
+            .ok_or("订阅预览已过期，请重新获取")?;
+        let (draft, _, cancel) = pending.subscription.as_ref().ok_or("预览用途不符")?;
+        let id = draft
+            .id
+            .clone()
+            .unwrap_or(format!("subscription-{}", crate::random::token()?));
+        let mut changes = super::catalog::Changes::default();
+        self.store.subscription(|profile| {
+            crate::core::package::cancelled(&_op.cancel)?;
+            crate::core::package::cancelled(cancel)?;
+            draft.apply(profile, &id)?;
+            changes = super::catalog::reconcile(profile, &id, pending.nodes.clone())?;
+            Ok(())
+        })?;
+        state.pending = None;
+        state.subscription_owner = None;
+        Ok((id, changes))
     }
     pub fn commit(&self, id: u64, expected: u64) -> Result<Snapshot, String> {
         let _op = self.gate.begin(Kind::Import)?;
@@ -168,13 +286,15 @@ impl Service {
             .filter(|p| p.id == id)
             .ok_or("导入预览已过期，请重新预览")?;
         let nodes = p.nodes.clone();
+        if p.subscription.is_some() {
+            return Err("预览用途不符".into());
+        }
         self.store.profile(expected, |profile| {
             for node in nodes {
-                if !profile
-                    .nodes
-                    .iter()
-                    .any(|old| old.spec.fingerprint() == node.spec.fingerprint())
-                {
+                if !profile.nodes.iter().any(|old| {
+                    old.origin == super::catalog::NodeOrigin::Manual
+                        && old.spec.fingerprint() == node.spec.fingerprint()
+                }) {
                     profile.nodes.push(node);
                 }
             }
@@ -202,6 +322,9 @@ impl Service {
                 .iter_mut()
                 .find(|n| n.id == id)
                 .ok_or("节点不存在")?;
+            if node.origin != super::catalog::NodeOrigin::Manual {
+                return Err("订阅节点由订阅维护".into());
+            }
             node.name = name.into();
             node.tags = tags;
             Ok(())
@@ -212,6 +335,12 @@ impl Service {
         let _op = self.gate.begin(Kind::Selection)?;
         self.runtime.stopped()?;
         self.store.profile(expected, |p| {
+            if p.nodes
+                .iter()
+                .any(|n| n.id == id && n.origin != super::catalog::NodeOrigin::Manual)
+            {
+                return Err("请通过管理订阅移除节点".into());
+            }
             if p.nodes.iter().all(|n| n.id != id) {
                 return Err("节点不存在".into());
             }

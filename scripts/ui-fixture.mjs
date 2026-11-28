@@ -74,13 +74,14 @@ function bootstrap(appVersion) {
     },
   });
   const settings = {
-    schemaVersion: 5,
+    schemaVersion: 6,
     nodesRevision: 0,
     routingRevision: 0,
     preferencesRevision: 0,
     coreRevision: 0,
     connectionRevision: 0,
     profile: {
+      subscriptions: [],
       mode: "generated",
       connection: { ipv4Compatibility: false },
       selectedNode: null,
@@ -100,7 +101,7 @@ function bootstrap(appVersion) {
         protocol,
         server: `node-${i}.example.com`,
         port: 443,
-        source: "演示数据",
+        origin: {kind:"manual"},
       })),
       routing: { defaultExit: "proxy", policies },
     },
@@ -187,12 +188,14 @@ function bootstrap(appVersion) {
     canSelectNode: true,
     canConnect: true,
     canStop: false,
+    canApply: false,
     canImport: true,
     canRetry: true,
     authorizationStage: null,
     phase: "stopped",
     pendingChanges: false,
     runningNode: null,
+    runningNodeState: "none",
     runningConnectionOptions: null,
     runningBypass: false,
     target: null,
@@ -237,6 +240,8 @@ function bootstrap(appVersion) {
     const node = settings.profile.nodes.find((n) => n.id === id);
     if (!node) throw Error("节点不存在");
     coreState.runningNode = clone(node);
+    coreState.runningNodeState = "current";
+    coreState.canApply = true;
     coreState.runningConnectionOptions = clone(settings.profile.connection);
     coreState.runningBypass = settings.profile.routing.policies.some(
       (p) => p.enabled && p.bypassTun,
@@ -439,6 +444,8 @@ function bootstrap(appVersion) {
     },
   };
   if (activityScenario) connect(settings.profile.nodes[0].id);
+  let subscriptionTask = {operationId:0,sourceId:null,phase:"idle",preview:null,changes:null,error:null,skipped:0};
+  let subscriptionDraft = null;
   window.__TAURI_INTERNALS__ = {
     transformCallback(fn) {
       const id = ++callbackId;
@@ -450,6 +457,36 @@ function bootstrap(appVersion) {
     },
     async invoke(command, args = {}) {
       switch (command) {
+        case "subscription_task": return clone(subscriptionTask);
+        case "subscription_prepare": {
+          const address = new URL(args.url);
+          if(!["http:","https:"].includes(address.protocol))throw Error("订阅地址无效");
+          subscriptionDraft = {...args, name:args.name.trim()||address.hostname};
+          subscriptionTask={operationId:++ticket,sourceId:args.id,phase:"ready",preview:{ticket,nodesRevision:settings.nodesRevision,items:[{line:1,error:null,duplicate:false,node:{id:"preview",name:"订阅测试节点",protocol:"trojan",server:"subscription.example.test",port:443,origin:{kind:"manual"},tags:[]}}]},changes:null,error:null,skipped:0};
+          return {operationId:ticket};
+        }
+        case "subscription_cancel": if(subscriptionTask.operationId===args.operationId){subscriptionTask.phase="cancelled";subscriptionTask.preview=null;} return;
+        case "subscription_commit": {
+          if(!subscriptionDraft || subscriptionTask.preview?.ticket!==args.ticket)throw Error("预览已失效");
+          const id=subscriptionDraft.id??`subscription-${ticket}`;
+          const existing=settings.profile.subscriptions.find(s=>s.id===id);
+          if(existing){existing.name=subscriptionDraft.name;existing.revision++;existing.updatedAt=Date.now();}
+          else settings.profile.subscriptions.push({id,name:subscriptionDraft.name,host:new URL(subscriptionDraft.url).hostname,revision:1,updatedAt:Date.now(),count:1});
+          settings.profile.nodes=settings.profile.nodes.filter(n=>n.origin.kind!=="subscription"||n.origin.id!==id);
+          settings.profile.nodes.push({...clone(subscriptionTask.preview.items[0].node),id:`subscription-node-${ticket}`,origin:{kind:"subscription",id}});
+          settings.nodesRevision++;subscriptionTask.preview=null;
+          return [id,{added:1,updated:0,removed:0}];
+        }
+        case "subscription_refresh": {
+          const source=settings.profile.subscriptions.find(s=>s.id===args.id);if(!source)throw Error("订阅已删除");
+          source.updatedAt=Date.now();source.revision++;settings.nodesRevision++;
+          subscriptionTask={operationId:++ticket,sourceId:args.id,phase:"succeeded",preview:null,changes:{added:0,updated:0,removed:0},error:null,skipped:0};return {operationId:ticket};
+        }
+        case "subscription_rename": {const source=settings.profile.subscriptions.find(s=>s.id===args.id);if(!source)throw Error("订阅已删除");source.name=args.name;source.revision++;settings.nodesRevision++;return;}
+        case "subscription_remove": {
+          if(args.disconnect){coreState.runningNode=null;coreState.runningNodeState="none";coreState.canApply=false;coreState.canStop=false;coreState.phase="stopped";runtime.pid=null;runtime.status="stopped";}
+          settings.profile.subscriptions=settings.profile.subscriptions.filter(s=>s.id!==args.id);settings.profile.nodes=settings.profile.nodes.filter(n=>n.origin.kind!=="subscription"||n.origin.id!==args.id);settings.nodesRevision++;return;
+        }
         case "plugin:app|version":
           return `${appVersion} · 浏览器测试数据`;
         case "plugin:event|listen":
@@ -601,7 +638,7 @@ function bootstrap(appVersion) {
                       server: "import.example.com",
                       port: 443,
                       protocol: "trojan",
-                      source: "测试导入",
+                      origin: {kind:"manual"},
                       tags: [],
                     },
               })),

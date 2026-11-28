@@ -1,7 +1,7 @@
 # 文档
 
 - [首次使用](usage.md)
-- [节点管理](features/nodes.md)：协议支持、预览提交、选择与数据保护
+- [节点管理](features/nodes.md)：节点订阅、来源同步、协议支持、选择与数据保护
 - [分流](features/routing.md)：域名/IP/站点优先级、TUN 绕过、DNS 与规则更新
 - [活动与诊断](features/activity.md)：单行双轨、全局分页、命中归因、采样限制和本机日志
 - [核心与配置](features/core.md)：导入、校验、启停、日志及失败处理

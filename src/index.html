@@ -107,21 +107,48 @@
           <section id="nodes-panel">
             <div class="page-head">
               <h1>节点 <span id="nodes-count" class="count"></span></h1>
-              <input
-                id="node-search"
-                type="search"
-                aria-label="搜索节点"
-                placeholder="搜索名称或地址"
-              /><button id="import-nodes" class="primary" type="button">
-                导入节点
+              <button id="import-nodes" type="button">导入节点</button>
+              <button id="add-subscription" class="primary" type="button">
+                添加订阅
               </button>
             </div>
-            <div id="node-tags" class="chips" aria-label="按标签筛选"></div>
+            <p id="node-notice" class="hint" role="status" hidden></p>
             <p id="nodes-mode-hint" class="hint" hidden>
               当前使用原始配置，可在设置 → 高级切回节点模式。
             </p>
-            <div id="node-list" class="list"></div>
-            <button id="more-nodes" type="button" hidden>显示更多节点</button>
+            <div class="node-workspace">
+              <aside id="node-sources" aria-label="节点来源"></aside>
+              <div class="node-source-mobile">
+                <label for="node-source-select">来源</label
+                ><select id="node-source-select"></select>
+              </div>
+              <div class="node-content">
+                <div class="toolbar">
+                  <strong id="node-source-name">全部节点</strong>
+                  <div class="actions">
+                    <button id="refresh-subscription" type="button" hidden>
+                      刷新</button
+                    ><button id="cancel-subscription" type="button" hidden>
+                      取消获取</button
+                    ><button id="manage-subscription" type="button" hidden>
+                      管理订阅
+                    </button>
+                  </div>
+                </div>
+                <p id="node-source-description" class="hint"></p>
+                <input
+                  id="node-search"
+                  type="search"
+                  aria-label="搜索节点"
+                  placeholder="搜索名称或地址"
+                />
+                <div id="node-tags" class="chips" aria-label="按标签筛选"></div>
+                <div id="node-list" class="list"></div>
+                <button id="more-nodes" type="button" hidden>
+                  显示更多节点
+                </button>
+              </div>
+            </div>
           </section>
           <section id="routing-panel" hidden>
             <div class="page-head">

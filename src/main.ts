@@ -167,6 +167,8 @@ async function refresh() {
         element("update-error").hidden = false;
       });
     if (page === "routing") await routing.refreshSources();
+    if (page === "nodes" || modal.open)
+      await nodes.refresh().catch(shell.error);
   }
   if (page === "activity") await activity.refresh();
   window.setTimeout(

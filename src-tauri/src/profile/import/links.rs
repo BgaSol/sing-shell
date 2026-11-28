@@ -6,7 +6,7 @@ use base64::{
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 
-fn decode_base64(value: &str) -> Result<String, String> {
+pub(super) fn decode_base64(value: &str) -> Result<String, String> {
     for engine in [&STANDARD, &STANDARD_NO_PAD, &URL_SAFE, &URL_SAFE_NO_PAD] {
         if let Ok(bytes) = engine.decode(value) {
             return String::from_utf8(bytes).map_err(|_| "节点内容不是 UTF-8 文本".into());

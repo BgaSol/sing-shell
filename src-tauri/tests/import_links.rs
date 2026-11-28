@@ -205,7 +205,7 @@ fn preview_deduplicates_share_declarations_and_keeps_source_lines_and_safe_error
         tags: vec![],
         id: "existing".into(),
         name: "existing".into(),
-        source: "test".into(),
+        origin: sing_shell::profile::catalog::NodeOrigin::Manual,
         spec: import::link(&plain).unwrap().1,
     };
     assert!(import::preview(&explicit, &[node.clone()]).unwrap().items[0].duplicate);

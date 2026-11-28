@@ -130,10 +130,63 @@ pub(crate) fn profile_delete_node(
     expected_revision: u64,
     app: State<App>,
 ) -> Result<sing_shell::profile::service::Snapshot, String> {
-    if app.session.runtime_snapshot().pid.is_some() {
-        return Err("运行时请先停止，再删除节点".into());
-    }
     app.profiles.delete(id, expected_revision)
+}
+#[tauri::command]
+pub(crate) fn subscription_prepare(
+    name: String,
+    url: String,
+    id: Option<String>,
+    expected_revision: u64,
+    app: State<App>,
+) -> Result<Receipt, String> {
+    app.subscriptions.prepare(name, url, id, expected_revision)
+}
+#[tauri::command]
+pub(crate) fn subscription_task(app: State<App>) -> sing_shell::profile::subscriptions::Task {
+    app.subscriptions.snapshot()
+}
+#[tauri::command]
+pub(crate) fn subscription_cancel(operation_id: u64, app: State<App>) {
+    app.subscriptions.cancel(operation_id);
+}
+#[tauri::command]
+pub(crate) fn subscription_commit(
+    ticket: u64,
+    app: State<App>,
+) -> Result<(String, sing_shell::profile::catalog::Changes), String> {
+    app.profiles.commit_subscription(ticket)
+}
+#[tauri::command]
+pub(crate) fn subscription_refresh(id: String, app: State<App>) -> Result<Receipt, String> {
+    app.subscriptions.refresh(id)
+}
+#[tauri::command]
+pub(crate) fn subscription_rename(
+    id: String,
+    name: String,
+    expected_revision: u64,
+    app: State<App>,
+) -> Result<(), String> {
+    app.subscriptions.rename(id, name, expected_revision)
+}
+#[tauri::command]
+pub(crate) async fn subscription_remove(
+    id: String,
+    expected_revision: u64,
+    disconnect: bool,
+    session_id: Option<String>,
+    app: State<'_, App>,
+) -> Result<(), String> {
+    let application = app.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        application.subscriptions.cancel_source(&id)?;
+        application
+            .session
+            .remove_subscription(id, expected_revision, disconnect, session_id)
+    })
+    .await
+    .map_err(|_| "订阅删除任务未完成".to_string())?
 }
 #[tauri::command]
 pub(crate) fn profile_snapshot(app: State<App>) -> sing_shell::profile::service::Snapshot {

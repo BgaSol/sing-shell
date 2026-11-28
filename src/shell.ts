@@ -126,7 +126,12 @@ export function createShell(
           : "选择节点";
       element("apply-connection").hidden =
         raw || !running || (!c.pendingChanges && !c.runningBypass);
-      element<HTMLButtonElement>("apply-connection").disabled = busy;
+      element<HTMLButtonElement>("apply-connection").disabled =
+        busy || !c.canApply;
+      element<HTMLButtonElement>("apply-connection").title =
+        c.runningNodeState === "removed"
+          ? "当前节点已移除，请选择其他节点连接"
+          : "应用已保存的分流和连接设置";
       for (const id of ["choose-core", "choose-config", "advanced-managed"])
         element<HTMLButtonElement>(id).disabled = !c.canImport;
       element("external-config-row").hidden = !raw;

@@ -48,10 +48,12 @@ pub struct Snapshot {
     pub can_select_node: bool,
     pub can_connect: bool,
     pub can_stop: bool,
+    pub can_apply: bool,
     pub can_import: bool,
     pub runtime: runtime::RuntimeSnapshot,
     pub network: crate::platform::network::Observation,
     pub running_node: Option<crate::profile::NodeSummary>,
+    pub running_node_state: String,
     pub running_connection_options: Option<crate::profile::ConnectionOptions>,
     pub running_bypass: bool,
     pub pending_changes: bool,
@@ -122,6 +124,13 @@ impl SessionService {
         let busy = self.gate.runtime_busy() || self.gate.closing() || !core.initialized;
         let restore = self.intent.lock().unwrap().restore;
         let applied = self.applied.lock().unwrap();
+        let catalog_node = applied.as_ref().and_then(|input| {
+            settings
+                .profile
+                .nodes
+                .iter()
+                .find(|n| n.id == input.node.id)
+        });
         let desired = applied.as_ref().and_then(|input| {
             self.connection_for(settings, input.node.clone(), input.core_version.clone())
                 .ok()
@@ -159,6 +168,11 @@ impl SessionService {
                     || r.status == "starting"
                     || self.gate.runtime_busy()
                     || matches!(restore, Restore::Waiting | Restore::Starting)),
+            can_apply: generated
+                && !busy
+                && !r.cleanup_pending
+                && r.pid.is_some()
+                && catalog_node.is_some(),
             can_import: !busy
                 && r.pid.is_none()
                 && !r.cleanup_pending
@@ -175,12 +189,24 @@ impl SessionService {
                         .nodes
                         .iter()
                         .find(|n| n.id == node.id)
-                        .map(|n| n.summary())
+                        .map(|n| {
+                            let mut actual = node.clone();
+                            actual.name = n.name.clone();
+                            actual.tags = n.tags.clone();
+                            actual
+                        })
                         .unwrap_or(node)
                 })
             } else {
                 None
             },
+            running_node_state: match (applied.as_ref(), catalog_node) {
+                (Some(_), None) => "removed",
+                (Some(input), Some(node)) if input.node.spec != node.spec => "updated",
+                (Some(_), Some(_)) => "current",
+                _ => "none",
+            }
+            .into(),
             running_connection_options: if generated {
                 tunnel.running_connection_options
             } else {
@@ -546,6 +572,11 @@ impl SessionService {
         input: Option<crate::profile::ConnectionInput>,
     ) -> Result<(), String> {
         self.ensure_stopped()?;
+        if input.as_ref().is_some_and(|input| {
+            !crate::profile::catalog::eligible(&self.store.snapshot().profile, &input.node)
+        }) {
+            return Err("恢复节点已更新或移除，请重新选择节点连接".into());
+        }
         let explicit = input.is_some();
         if !explicit {
             if let Err(e) = self.engine.adopt_owned(op) {
@@ -684,6 +715,16 @@ impl SessionService {
             .unwrap()
             .clone()
             .ok_or("当前连接信息缺失")?;
+        if !self
+            .store
+            .snapshot()
+            .profile
+            .nodes
+            .iter()
+            .any(|n| n.id == actual.node.id)
+        {
+            return Err("当前节点已从订阅移除，请选择其他节点连接".into());
+        }
         let candidate =
             self.connection_for(&self.store.snapshot(), actual.node, actual.core_version)?;
         self.execute_connection(op, candidate, false)
@@ -836,6 +877,44 @@ impl SessionService {
         self.invalidate_restore();
         self.stop_owned(&op)
     }
+    pub fn remove_subscription(
+        &self,
+        id: String,
+        expected: u64,
+        disconnect: bool,
+        session_id: Option<String>,
+    ) -> Result<(), String> {
+        let op = self.gate.begin(Kind::NodeRemoval)?;
+        crate::profile::catalog::source(&self.store.snapshot().profile, &id, expected)?;
+        let snapshot = self.runtime_snapshot();
+        if snapshot.cleanup_pending {
+            return Err("请先完成网络清理，再删除订阅".into());
+        }
+        let in_use = self
+            .applied
+            .lock()
+            .unwrap()
+            .as_ref()
+            .is_some_and(|input| input.node.origin.belongs_to(&id))
+            && snapshot.pid.is_some();
+        if in_use {
+            if !disconnect || self.tunnel.status().session_id != session_id {
+                return Err("当前连接已改变，请重新确认断开并删除".into());
+            }
+            self.invalidate_restore();
+            let saved = self.store.resume(false);
+            self.stop_internal()?;
+            saved?;
+            self.ensure_stopped()?;
+        }
+        crate::core::package::cancelled(&op.cancel)?;
+        self.store.subscription(|p| {
+            crate::core::package::cancelled(&op.cancel)?;
+            crate::profile::catalog::remove(p, &id, expected)
+        })?;
+        self.wake.notify_one();
+        Ok(())
+    }
     fn stop_owned(&self, op: &Operation) -> Result<(), String> {
         self.runtime
             .events
@@ -973,6 +1052,65 @@ impl Drop for SessionService {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn refreshed_parameters_are_separate_from_applied_settings_and_removed_nodes_cannot_apply() {
+        let root = std::env::temp_dir().join(format!(
+            "sing-shell-refresh-session-{}-{}",
+            std::process::id(),
+            crate::logs::now()
+        ));
+        let app = crate::app::Application::open(root.clone(), "0.13.0".into()).unwrap();
+        let preview = app
+            .profiles
+            .preview("trojan://before@host.test:443#A")
+            .unwrap();
+        app.profiles
+            .commit(preview.ticket, preview.nodes_revision)
+            .unwrap();
+        let initial = app.store.snapshot();
+        let input = app
+            .session
+            .connection_for(&initial, initial.profile.nodes[0].clone(), "1.14.4".into())
+            .unwrap();
+        *app.session.applied.lock().unwrap() = Some(input.clone());
+        assert_eq!(app.session.snapshot().running_node_state, "current");
+        app.store
+            .profile(initial.nodes_revision, |p| {
+                p.nodes[0].spec = crate::profile::import::parse("trojan://after@new.test:443#A")?
+                    .nodes
+                    .remove(0)
+                    .spec;
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(app.session.snapshot().running_node_state, "updated");
+        let desired = app
+            .session
+            .connection_for(
+                &app.store.snapshot(),
+                input.node.clone(),
+                input.core_version.clone(),
+            )
+            .unwrap();
+        assert_eq!(desired.fingerprint(), input.fingerprint());
+        let current = app.store.snapshot();
+        app.store
+            .profile(current.nodes_revision, |p| {
+                p.nodes.clear();
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(app.session.snapshot().running_node_state, "removed");
+        let operation = app.gate.begin(crate::app::Kind::Runtime).unwrap();
+        assert!(app
+            .session
+            .apply_owned(&operation)
+            .unwrap_err()
+            .contains("移除"));
+        drop(operation);
+        drop(app);
+        let _ = std::fs::remove_dir_all(root);
+    }
     #[test]
     fn pending_settings_and_apply_keep_the_actual_node_when_selection_differs() {
         let root = std::env::temp_dir().join(format!(

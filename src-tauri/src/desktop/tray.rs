@@ -134,9 +134,19 @@ impl Projection {
                 } else {
                     node.name.clone()
                 };
+                let origin = match &node.origin {
+                    crate::profile::catalog::NodeOrigin::Manual => "手动添加",
+                    crate::profile::catalog::NodeOrigin::Subscription { id } => settings
+                        .profile
+                        .subscriptions
+                        .iter()
+                        .find(|s| &s.id == id)
+                        .map(|s| s.name.as_str())
+                        .unwrap_or("已移除订阅"),
+                };
                 NodeItem {
                     id: node.id.clone(),
-                    label: literal(&label),
+                    label: literal(&format!("{label} · {origin}")),
                 }
             })
             .collect();
@@ -145,7 +155,9 @@ impl Projection {
             if s.target.is_none()
                 && s.operation.is_none()
                 && s.phase != "stopping"
-                && (!running || selected.map(|n| &n.id) != s.running_node.as_ref().map(|n| &n.id))
+                && (!running
+                    || selected.map(|n| &n.id) != s.running_node.as_ref().map(|n| &n.id)
+                    || s.running_node_state == "updated")
             {
                 actions.push(ActionItem {
                     id: selected
@@ -153,7 +165,14 @@ impl Projection {
                         .unwrap_or("connect-none".into()),
                     label: selected
                         .map(|n| {
-                            if running {
+                            if running
+                                && s.running_node_state == "updated"
+                                && s.running_node
+                                    .as_ref()
+                                    .is_some_and(|running| running.id == n.id)
+                            {
+                                "重新连接".into()
+                            } else if running {
                                 literal(&format!("切换到 {}", n.name))
                             } else {
                                 "连接".into()

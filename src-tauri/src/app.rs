@@ -23,7 +23,8 @@ pub struct Application {
     pub login: crate::login_startup::Service,
     pub exit: crate::lifecycle::Coordinator,
     background_started: AtomicBool,
-    pub profiles: crate::profile::service::Service,
+    pub profiles: Arc<crate::profile::service::Service>,
+    pub subscriptions: Arc<crate::profile::subscriptions::Service>,
     pub rules: Arc<crate::rulesets::service::Service>,
 }
 impl Application {
@@ -52,8 +53,16 @@ impl Application {
             gate.clone(),
             version,
         );
-        let profiles =
-            crate::profile::service::Service::new(store.clone(), gate.clone(), runtime.clone());
+        let profiles = Arc::new(crate::profile::service::Service::new(
+            store.clone(),
+            gate.clone(),
+            runtime.clone(),
+        ));
+        let subscriptions = crate::profile::subscriptions::Service::new(
+            store.clone(),
+            profiles.clone(),
+            gate.clone(),
+        );
         let rules =
             crate::rulesets::service::Service::new(store.clone(), gate.clone(), core.clone());
         Self {
@@ -73,6 +82,7 @@ impl Application {
             exit: Default::default(),
             background_started: AtomicBool::new(false),
             profiles,
+            subscriptions,
         }
     }
     pub fn start(self: &Arc<Self>, handle: tauri::AppHandle, automatic: bool, restore: bool) {
@@ -127,6 +137,8 @@ pub enum Kind {
     Login,
     Runtime,
     Selection,
+    NodeRemoval,
+    SubscriptionFetch,
     CoreFetch,
     Preferences,
     Profile,
@@ -172,12 +184,9 @@ impl Drop for Operation {
 }
 impl Admission {
     pub fn runtime_other(&self, id: u64) -> bool {
-        self.0
-            .lock()
-            .unwrap()
-            .active
-            .iter()
-            .any(|(key, a)| *key != id && matches!(a.kind, Kind::Runtime | Kind::Selection))
+        self.0.lock().unwrap().active.iter().any(|(key, a)| {
+            *key != id && matches!(a.kind, Kind::Runtime | Kind::Selection | Kind::NodeRemoval)
+        })
     }
     pub fn wait_runtime(&self, id: u64) -> Result<(), String> {
         let deadline = Instant::now() + Duration::from_secs(125);
@@ -190,12 +199,12 @@ impl Admission {
         Ok(())
     }
     pub fn runtime_busy(&self) -> bool {
-        self.0
-            .lock()
-            .unwrap()
-            .active
-            .values()
-            .any(|a| matches!(a.kind, Kind::Runtime | Kind::Selection | Kind::Stop))
+        self.0.lock().unwrap().active.values().any(|a| {
+            matches!(
+                a.kind,
+                Kind::Runtime | Kind::Selection | Kind::NodeRemoval | Kind::Stop
+            )
+        })
     }
     pub fn stopping(&self) -> bool {
         self.0
@@ -211,8 +220,11 @@ impl Admission {
             return Err("应用正在退出或重启".into());
         }
         let conflict = state.active.values().any(|v| match (kind, v.kind) {
-            (Kind::Runtime | Kind::Selection, Kind::Runtime | Kind::Selection) => true,
-            (Kind::Runtime | Kind::Selection | Kind::Stop, Kind::Stop) => true,
+            (
+                Kind::Runtime | Kind::Selection | Kind::NodeRemoval,
+                Kind::Runtime | Kind::Selection | Kind::NodeRemoval,
+            ) => true,
+            (Kind::Runtime | Kind::Selection | Kind::NodeRemoval | Kind::Stop, Kind::Stop) => true,
             (Kind::Login, Kind::Login) => true,
             (Kind::Check, Kind::Check | Kind::Download(_)) | (Kind::Download(_), Kind::Check) => {
                 true
@@ -224,6 +236,7 @@ impl Admission {
             | (Kind::Import, Kind::Import)
             | (Kind::Rules, Kind::Rules)
             | (Kind::Diagnostic, Kind::Diagnostic) => true,
+            (Kind::SubscriptionFetch, Kind::SubscriptionFetch) => true,
             _ => false,
         });
         if conflict {
@@ -250,11 +263,21 @@ impl Admission {
             active.cancel.store(true, Ordering::Release);
         }
     }
+    pub(crate) fn wait_operation(&self, id: u64) -> Result<(), String> {
+        let deadline = Instant::now() + Duration::from_secs(45);
+        while self.0.lock().unwrap().active.contains_key(&id) {
+            if Instant::now() >= deadline {
+                return Err("订阅任务尚未收尾，请重试".into());
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        Ok(())
+    }
     pub fn cancel_core(&self) {
         self.cancel_kind(|k| k == Kind::CoreFetch);
     }
     pub fn cancel_runtime(&self) {
-        self.cancel_kind(|k| k == Kind::Runtime);
+        self.cancel_kind(|k| matches!(k, Kind::Runtime | Kind::NodeRemoval));
     }
     pub fn cancel_kind(&self, matches: impl Fn(Kind) -> bool) {
         for active in self.0.lock().unwrap().active.values() {

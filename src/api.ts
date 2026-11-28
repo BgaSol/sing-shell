@@ -19,9 +19,44 @@ import type {
   ProfileSnapshot,
   Profile,
   NodeSummary,
+  SubscriptionTask,
+  NodeChanges,
 } from "./contracts";
 export type * from "./contracts";
 export const core = {
+  subscriptionPrepare: (
+    name: string,
+    url: string,
+    id: string | null,
+    expectedRevision: number,
+  ) =>
+    invoke<{ operationId: number }>("subscription_prepare", {
+      name,
+      url,
+      id,
+      expectedRevision,
+    }),
+  subscriptionTask: () => invoke<SubscriptionTask>("subscription_task"),
+  subscriptionCancel: (operationId: number) =>
+    invoke("subscription_cancel", { operationId }),
+  subscriptionCommit: (ticket: number) =>
+    invoke<[string, NodeChanges]>("subscription_commit", { ticket }),
+  subscriptionRefresh: (id: string) =>
+    invoke<{ operationId: number }>("subscription_refresh", { id }),
+  subscriptionRename: (id: string, name: string, expectedRevision: number) =>
+    invoke("subscription_rename", { id, name, expectedRevision }),
+  subscriptionRemove: (
+    id: string,
+    expectedRevision: number,
+    disconnect: boolean,
+    sessionId: string | null,
+  ) =>
+    invoke("subscription_remove", {
+      id,
+      expectedRevision,
+      disconnect,
+      sessionId,
+    }),
   saveConnection: (expectedRevision: number, options: ConnectionOptions) =>
     invoke<Settings>("set_connection_options", { expectedRevision, options }),
   snapshot: () => invoke<Snapshot>("app_snapshot"),

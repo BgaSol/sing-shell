@@ -507,7 +507,7 @@ fn unsupported_managed_schema_is_preserved_without_adoption() {
     fs::write(d.0.join("settings.json"), old.to_string()).unwrap();
     let core = TestCore::open(d.0.clone()).unwrap();
     let s = core.store.snapshot();
-    assert_eq!(s.schema_version, 5);
+    assert_eq!(s.schema_version, 6);
     assert!(core.store.error().is_some());
     assert!(s.managed.active.is_none());
     assert_eq!(

@@ -1,5 +1,6 @@
 use crate::updates::{network, release::Candidate};
 use serde::{Deserialize, Serialize};
+mod migration;
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -125,7 +126,7 @@ pub struct Desktop {
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            schema_version: 5,
+            schema_version: 6,
             core_revision: 0,
             preferences_revision: 0,
             nodes_revision: 0,
@@ -210,11 +211,20 @@ impl SettingsStore {
                 .get("schemaVersion")
                 .and_then(|v| v.as_u64())
                 .unwrap_or(0);
-            if schema != 5 {
+            if !matches!(schema, 5 | 6) {
                 return Err("大版本数据格式已变更，请备份并重新初始化".into());
             }
+            let (raw, migrated) = migration::migrate(raw)?;
             let settings: Settings = serde_json::from_value(raw).map_err(|e| e.to_string())?;
             Self::validate(&settings)?;
+            if migrated {
+                let backup = root.join(format!(
+                    "settings.schema5.{}.backup.json",
+                    crate::random::token()?
+                ));
+                crate::private_files::write(&backup, &bytes)?;
+                write_json(&path, &settings)?;
+            }
             Ok(settings)
         })();
         let (settings, error) = match read {
@@ -233,7 +243,7 @@ impl SettingsStore {
         })
     }
     fn validate(s: &Settings) -> Result<(), String> {
-        if s.schema_version != 5 {
+        if s.schema_version != 6 {
             return Err("不支持此设置版本".into());
         }
         s.update_preferences.network.clone().validated()?;
@@ -383,12 +393,29 @@ impl SettingsStore {
                 return Err("节点列表已改变，请载入最新设置后重试".into());
             }
             change(&mut s.profile)?;
-            if s.startup.last_connection.as_ref().is_some_and(|last| {
-                s.profile
-                    .nodes
-                    .iter()
-                    .all(|node| node.id != last.node.id || node.spec != last.node.spec)
-            }) {
+            if s.startup
+                .last_connection
+                .as_ref()
+                .is_some_and(|last| !crate::profile::catalog::eligible(&s.profile, &last.node))
+            {
+                s.startup.last_connection = None;
+                s.startup.resume_core = false;
+            }
+            s.nodes_revision += 1;
+            Ok(())
+        })
+    }
+    pub(crate) fn subscription(
+        &self,
+        change: impl FnOnce(&mut crate::profile::Profile) -> Result<(), String>,
+    ) -> Result<Settings, String> {
+        self.write(|s| {
+            change(&mut s.profile)?;
+            if s.startup
+                .last_connection
+                .as_ref()
+                .is_some_and(|last| !crate::profile::catalog::eligible(&s.profile, &last.node))
+            {
                 s.startup.last_connection = None;
                 s.startup.resume_core = false;
             }
@@ -525,8 +552,11 @@ impl SettingsStore {
                 s.managed.trial = None;
                 s.core_revision += 1;
             }
-            s.startup.resume_core = true;
-            s.startup.last_connection = input;
+            let eligible = input
+                .as_ref()
+                .is_none_or(|input| crate::profile::catalog::eligible(&s.profile, &input.node));
+            s.startup.resume_core = eligible;
+            s.startup.last_connection = input.filter(|_| eligible);
             Ok(())
         })
     }

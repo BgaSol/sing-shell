@@ -238,7 +238,7 @@ fn official_core_routes_domains_cidrs_sites_and_default_to_expected_exit() {
         tags: vec![],
         id: "n".into(),
         name: "test".into(),
-        source: "fixture".into(),
+        origin: profile::catalog::NodeOrigin::Manual,
         spec: spec(proxy_port),
     });
     profile.selected_node = Some("n".into());
@@ -465,7 +465,7 @@ fn revisions_are_independent_and_old_settings_require_explicit_backup_reset() {
     assert_eq!(fs::read(root.join("settings.json")).unwrap(), original);
     let backup = store.backup_reset().unwrap();
     assert_eq!(fs::read(backup).unwrap(), original);
-    assert_eq!(store.snapshot().schema_version, 5);
+    assert_eq!(store.snapshot().schema_version, 6);
     store.profile(0, |_| Ok(())).unwrap();
     let mut routing = store.snapshot().profile.routing;
     routing.default_exit = profile::routing::Action::Direct;
@@ -510,7 +510,7 @@ fn official_core_checks_every_supported_protocol_and_site_assets() {
             tags: vec![],
             id: "n".into(),
             name,
-            source: "test".into(),
+            origin: profile::catalog::NodeOrigin::Manual,
             spec,
         }];
         profile.selected_node = Some("n".into());
