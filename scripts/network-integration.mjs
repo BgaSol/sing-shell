@@ -69,7 +69,9 @@ try{
   const proxyPairs=[await echoPair(),await echoPair()];
   const [proxyPort,secondProxyPort]=proxyPairs.map(p=>p.port);
   for(const pair of proxyPairs)await Promise.all([new Promise(resolve=>pair.tcp.close(resolve)),new Promise(resolve=>pair.udp.close(resolve))]);
-  const password='sing-shell-fixture-password';
+  const node=JSON.parse(await fs.readFile(new URL('./fixtures/network-node.json',import.meta.url),'utf8'));
+  node.spec.server_port=proxyPort;
+  const password=node.spec.password;
   const serverConfig={log:{level:'warn'},inbounds:[{type:'shadowsocks',tag:'ss-in',listen:'127.0.0.1',listen_port:proxyPort,method:'aes-128-gcm',password}],outbounds:[{type:'direct',tag:'echo'}],route:{rules:[{ip_cidr:['198.51.100.1/32','2001:db8:198::99/128'],action:'route',outbound:'echo',override_address:'127.0.0.1',override_port:echoPort}],final:'echo'}};
   if(process.platform==='darwin') {
     const route=spawnSync('/sbin/route',['-n','get','default'],{encoding:'utf8'});assert.equal(route.status,0);
@@ -83,7 +85,7 @@ try{
   serverConfig.inbounds.push({...serverConfig.inbounds[0],tag:'ss-second',listen_port:secondProxyPort});
   const config=path.join(directory,'proxy-server.json');await fs.writeFile(config,JSON.stringify(serverConfig));
   proxy=spawn(core,['run','-c',config],{stdio:['ignore','pipe','pipe'],windowsHide:true});proxy.stdout.on('data',bytes=>{logs+=bytes;});proxy.stderr.on('data',bytes=>{logs+=bytes;});await delay(700);assert.equal(proxy.exitCode,null,'controlled proxy stays alive');
-  const input={node:{tags:[],id:'test-node',name:'Controlled Shadowsocks',source:'fixture',spec:{type:'shadowsocks',server:'127.0.0.1',server_port:proxyPort,method:'aes-128-gcm',password}},routing:{defaultExit:'direct',policies:[{id:'github',name:'GitHub',enabled:true,exit:'direct',match:{kind:'source',sourceId:'github'}},{id:'echo',name:'Echo',enabled:true,exit:'proxy',match:{kind:'custom',domains:[],ipCidrs:['198.51.100.1/32','2001:db8:198::99/128']}}]},coreVersion,coreProgram:core,material:JSON.parse(await fs.readFile(process.env.CORE_MATERIAL??`src-tauri/resources/cores/${coreVersion}.json`)),control};
+  const input={node,routing:{defaultExit:'direct',policies:[{id:'github',name:'GitHub',enabled:true,exit:'direct',match:{kind:'source',sourceId:'github'}},{id:'echo',name:'Echo',enabled:true,exit:'proxy',match:{kind:'custom',domains:[],ipCidrs:['198.51.100.1/32','2001:db8:198::99/128']}}]},coreVersion,coreProgram:core,material:JSON.parse(await fs.readFile(process.env.CORE_MATERIAL??`src-tauri/resources/cores/${coreVersion}.json`)),control};
   input.routing.policies.push({id:'dns-domain',name:'DNS domain',enabled:true,exit:'proxy',match:{kind:'custom',domains:[{value:'example.com',includeSubdomains:true}],ipCidrs:[]}});
   input.routing.policies.push({id:'bypass',name:'Bypass',enabled:true,exit:'direct',bypassTun:true,match:{kind:'custom',domains:[{value:'example.org',includeSubdomains:false}],ipCidrs:['203.0.113.71/32','2001:db8:71::1/128']}});
   const inputFile=path.join(directory,'worker-input.json');await fs.writeFile(inputFile,JSON.stringify(input));

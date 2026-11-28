@@ -1,0 +1,13 @@
+{
+  "tags": [],
+  "id": "test-node",
+  "name": "Controlled Shadowsocks",
+  "origin": { "kind": "manual" },
+  "spec": {
+    "type": "shadowsocks",
+    "server": "127.0.0.1",
+    "server_port": 1,
+    "method": "aes-128-gcm",
+    "password": "sing-shell-fixture-password"
+  }
+}

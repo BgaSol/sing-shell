@@ -4,6 +4,10 @@ use std::{
     sync::atomic::{AtomicU64, Ordering},
 };
 static NEXT: AtomicU64 = AtomicU64::new(0);
+#[test]
+fn network_fixture_node_matches_worker_contract() {
+    serde_json::from_str::<Node>(include_str!("../../scripts/fixtures/network-node.json")).unwrap();
+}
 fn directory() -> std::path::PathBuf {
     let path = std::env::temp_dir().join(format!(
         "sing-shell-profile-{}-{}-{}",

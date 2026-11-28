@@ -2,6 +2,8 @@
 
 节点订阅回归位于 `src-tauri/tests/subscriptions.rs`，用本地 HTTP 服务验证添加 / 更换地址的预览与原子提交、来源同步和身份对应、失败 / 取消 / 迟到结果、URL 脱敏，以及 schema 5 到 6 的私有备份迁移。会话单测覆盖参数更新和移除与实际运行输入的区分；前端 `node-model` 和升级校验脚本一起维护。默认测试不获取私人订阅或修改真实 TUN；正式发行仍需五个原生平台与实际包验证。
 
+原生网络验收使用 `scripts/fixtures/network-node.json` 的测试节点，仅在运行时填入回环端口；profile 回归直接将同一份输入反序列化为生产 Node，防止节点格式变更后验收脚本仍发送旧字段。
+
 工具链由 `.node-version`（Node.js）和 `rust-toolchain.toml`（Rust / rustfmt）固定。系统依赖按 [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) 安装，不依赖 SoDeck 目录或开发者的绝对路径。
 
 | 命令 | 内容 |
