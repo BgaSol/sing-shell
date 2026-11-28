@@ -163,7 +163,7 @@
             </button>
           </section>
           <section id="activity-panel" hidden>
-            <div class="page-head">
+            <div class="page-head activity-head">
               <h1>活动</h1>
               <div class="tabs" aria-label="活动视图">
                 <button
@@ -176,32 +176,115 @@
                   日志
                 </button>
               </div>
+              <div
+                id="activity-stats"
+                class="activity-metrics"
+                aria-label="当前会话统计"
+              >
+                <span>当前连接 <strong id="activity-active">—</strong></span>
+                <span>上传 <strong id="activity-upload-rate">—</strong></span>
+                <span>下载 <strong id="activity-download-rate">—</strong></span>
+              </div>
             </div>
             <div id="activity-connections-view">
-              <div id="activity-stats" class="activity-stats"></div>
-              <p id="activity-state" role="status" class="hint"></p>
-              <p id="activity-bypass" class="hint" hidden>
-                绕过 TUN 的流量不经过核心，不计入此处统计。
-              </p>
-              <div class="toolbar">
-                <select id="connection-filter" aria-label="连接状态">
-                  <option value="all">全部连接</option>
-                  <option value="active">当前连接</option>
-                  <option value="ended">已结束</option></select
-                ><input
+              <div class="activity-tools">
+                <input
                   id="connection-search"
                   type="search"
                   aria-label="搜索目标或规则"
                   placeholder="搜索目标或规则"
                 />
+                <select id="connection-filter" aria-label="连接状态">
+                  <option value="all">全部状态</option>
+                  <option value="active">连接中</option>
+                  <option value="ended">已结束</option>
+                </select>
               </div>
-              <div id="connection-list" class="list"></div>
-              <button id="more-connections" type="button" hidden>
-                加载更多
-              </button>
+              <p
+                id="activity-state"
+                role="status"
+                class="activity-notice"
+                hidden
+              ></p>
+              <p id="activity-bypass" class="hint" hidden>
+                绕过 TUN 的流量不经过核心，不计入此处统计。
+              </p>
+              <div id="connection-list" class="activity-lanes">
+                <section
+                  id="activity-proxy"
+                  class="activity-lane"
+                  aria-labelledby="activity-proxy-title"
+                >
+                  <div class="activity-lane-head">
+                    <h2 id="activity-proxy-title">代理</h2>
+                    <span id="activity-proxy-count">本页 0</span>
+                  </div>
+                  <div class="connection-columns" aria-hidden="true">
+                    <span>目标</span
+                    ><span class="connection-protocol">协议</span
+                    ><span class="connection-upload">上传</span><span>下载</span
+                    ><span></span>
+                  </div>
+                  <div id="connections-proxy"></div>
+                  <p id="empty-proxy" class="activity-empty">
+                    本页暂无代理连接
+                  </p>
+                </section>
+                <section
+                  id="activity-direct"
+                  class="activity-lane"
+                  aria-labelledby="activity-direct-title"
+                >
+                  <div class="activity-lane-head">
+                    <h2 id="activity-direct-title">直连</h2>
+                    <span id="activity-direct-count">本页 0</span>
+                  </div>
+                  <div class="connection-columns" aria-hidden="true">
+                    <span>目标</span
+                    ><span class="connection-protocol">协议</span
+                    ><span class="connection-upload">上传</span><span>下载</span
+                    ><span></span>
+                  </div>
+                  <div id="connections-direct"></div>
+                  <p id="empty-direct" class="activity-empty">
+                    本页暂无直连连接
+                  </p>
+                </section>
+              </div>
+              <section
+                id="activity-unknown"
+                class="activity-lane"
+                aria-labelledby="activity-unknown-title"
+                hidden
+              >
+                <div class="activity-lane-head">
+                  <h2 id="activity-unknown-title">出口未知</h2>
+                  <span id="activity-unknown-count">本页 0</span>
+                </div>
+                <div class="connection-columns" aria-hidden="true">
+                  <span>目标</span><span class="connection-protocol">协议</span
+                  ><span class="connection-upload">上传</span><span>下载</span
+                  ><span></span>
+                </div>
+                <div id="connections-unknown"></div>
+                <p id="empty-unknown" class="activity-empty" hidden></p>
+              </section>
+              <footer class="activity-footer">
+                <span id="activity-observed">已观测 —</span>
+                <span>本次上传 <strong id="activity-upload">—</strong></span>
+                <span>下载 <strong id="activity-download">—</strong></span>
+                <div class="activity-pagination">
+                  <button id="latest-connections" type="button" hidden>
+                    返回最新</button
+                  ><button id="more-connections" type="button" hidden>
+                    查看更早
+                  </button>
+                </div>
+                <span class="activity-sampling">每秒采样 · 短连接可能遗漏</span>
+              </footer>
             </div>
             <div id="activity-logs-view" hidden>
-              <div class="toolbar">
+              <div id="log-toolbar" class="toolbar">
                 <span class="hint">仅本机 · 最多 1,000 条</span
                 ><label
                   ><input id="follow" type="checkbox" checked /> 跟随最新</label

@@ -35,7 +35,7 @@ export function createLogs() {
   const latest = button("回到最新", resume, "text-button");
   latest.classList.add("log-latest");
   latest.style.visibility = "hidden";
-  element("activity-logs-view").querySelector(".toolbar")!.append(latest);
+  element("log-toolbar").append(latest);
   function resume() {
     if (selection()) document.getSelection()?.removeAllRanges();
     reader.resume();

@@ -33,6 +33,8 @@ random.rs 复用 Rustls/Ring 的安全随机源，统一生成 24 字节、48 �
 
 四页为节点、分流、活动、设置，设置采用常规/更新/高级页内分类。main.ts 只装配，api.ts/ contracts.ts 分开公开 IPC 与类型，app-state.ts 独占配置读取合并。写中触发刷新会强制再读，旧响应不能覆盖写后结果；轻量会话携带修订，变化才读取配置。活动和日志按当前视图与窗口可见性读取。Logs 在 Rust 统一处理 UTF-8、ANSI 和可见文本脱敏，只存有限色名的文字片段；原始 stdout capture 与展示隔离。前端日志读取和 DOM 独立于连接/会话事件，复用主时钟，代次失效丢弃迟到页，暂停不继续拉取。
 
+activity-model.ts 的 ActivityReader 独占连接查询、全局游标与在途读取，按代次丢弃离页、隐藏、切视图及会话变化后的迟到结果；重复刷新只合并一次待读。activity.ts 负责视图编排和会话内 sequence 标识的稳定行，同一查询页按核心出口分组为双轨，未知出口独立保留；不引入第二套后端过滤或全量历史缓存。会话 summary 与本页计数分开。事件保留自己的在途标记和应用级游标，日志继续使用 LogReader；不抽取通用读取基类或修改 worker 协议。
+
 分流使用 profile/change.rs 的有限操作，在 SettingsStore 写锁内构造完整候选并原子保存，与来源偏好一起提交；没有页面整表草稿。模态表单一次提交，开关/出口/顺序自动保存；连接入口等待本前端在途网络设置写入。SessionService 的运行指纹是待应用的唯一依据，后台来源版本更新仍独立于 routingRevision。
 
 排序使用 `reorder(id, beforeId)` 一次定位，行内绕过使用 `bypass(id, enabled)`，复用完整候选校验与修订比较，不接收整表预览。routing-model.ts 的 RoutingEdits 管理确认快照、一个在途写入及未知结果的读取恢复；成功回执与后续刷新分别处理。routing.ts 持有稳定行 DOM 和最近删除回执；routing-reorder.ts 仅处理指针/键盘预览、插入位置、滚动和取消，通过回调提交一次最终位置，不访问 IPC 或复制设置。导航和连接入口取消未提交交互，已提交保存继续等待回执。

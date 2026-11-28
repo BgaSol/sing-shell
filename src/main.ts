@@ -33,7 +33,7 @@ const shell = createShell(
 );
 const nodes = createNodes(modal, changed, shell.error, beforeNetwork);
 const routing = createRouting(modal, changed, shell.error);
-const activity = createActivity(shell.error);
+const activity = createActivity();
 const updates = createUpdates(modal, changed);
 const startup = createStartupSettings();
 const connection = createConnectionSettings(changed);

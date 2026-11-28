@@ -16,4 +16,4 @@ Sing Shell 固定使用 SoDeck 多巴胺浅色视觉。贝壳标识来自 assets
 
 ## 维护
 
-视觉规则见 DESIGN.md；全局颜色与控件在 src/style.css，分流布局在 src/routing.css。图标修改执行 npx tauri icon assets/icon.svg，同步提交既有平台资源；托盘资源执行 node scripts/tray-assets.mjs。图标生成和浏览器预览不代替各平台实际包与原生窗口验收。
+视觉规则见 DESIGN.md；全局颜色与控件在 src/style.css，分流布局在 src/routing.css，活动单行双轨布局在 src/activity.css。图标修改执行 npx tauri icon assets/icon.svg，同步提交既有平台资源；托盘资源执行 node scripts/tray-assets.mjs。图标生成和浏览器预览不代替各平台实际包与原生窗口验收。

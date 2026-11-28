@@ -9,6 +9,13 @@ function bootstrap(appVersion) {
   const logStarted = Date.now();
   const clone = (value) => structuredClone(value);
   const scenario = new URLSearchParams(location.search).get("routingScenario");
+  let activityScenario = new URLSearchParams(location.search).get(
+    "activityScenario",
+  );
+  let activityEpoch = 0,
+    activityStep = 0,
+    activityReads = 0;
+  const activityRequests = [];
   const callbacks = new Map();
   let callbackId = 0,
     ticket = 0,
@@ -176,6 +183,7 @@ function bootstrap(appVersion) {
     target: null,
     operation: null,
     activity: null,
+    sessionId: null,
     network: { interface: false, ipv4: false, ipv6: false, routes: false },
   };
   const runtime = {
@@ -229,11 +237,12 @@ function bootstrap(appVersion) {
       settings.profile.selectedNode = id;
       settings.nodesRevision++;
     }
+    coreState.sessionId = `fixture-session-${++activityEpoch}`;
     coreState.activity = {
-      sessionId: "fixture-session",
+      sessionId: coreState.sessionId,
       state: "ready",
-      observed: 2,
-      active: 2,
+      observed: 12,
+      active: 9,
       upload: 123456,
       download: 987654,
       uploadRate: 8192,
@@ -249,6 +258,172 @@ function bootstrap(appVersion) {
       message: `演示：${node.name} 已连接`,
     });
   };
+  const activityItems = () => {
+    const targets = [
+      "api.github.com:443",
+      "www.google.com:443",
+      "www.bilibili.com:443",
+      "registry.npmjs.org:443",
+      "dns.alidns.com:853",
+      "gateway.discord.gg:443",
+      "www.zhihu.com:443",
+      "fonts.gstatic.com:443",
+      "api.example.com:443",
+      "192.0.2.8:443",
+      "github.com:443",
+      "www.taobao.com:443",
+    ];
+    const count =
+      activityScenario === "pages" || activityScenario === "sparse" ? 240 : 12;
+    const items = Array.from({ length: count }, (_, i) => {
+      const direct = [2, 4, 6, 9, 11].includes(i % 12);
+      const exit =
+        activityScenario === "proxy"
+          ? "proxy"
+          : activityScenario === "direct"
+            ? "direct"
+            : activityScenario === "sparse"
+              ? i < 100
+                ? "proxy"
+                : "direct"
+              : (activityScenario === "unknown" ||
+                    activityScenario === "live") &&
+                  i === 0 &&
+                  activityStep === 0
+                ? null
+                : direct
+                  ? "direct"
+                  : "proxy";
+      const target =
+        activityScenario === "long" && i === 0
+          ? `${"very-long-".repeat(22)}example.com:443`
+          : activityScenario === "long" && i === 1
+            ? "[2001:db8:abcd:1234:5678:90ab:cdef:1234]:443"
+            : targets[i % 12];
+      return {
+        sequence: count - i,
+        id:
+          activityScenario === "reused-id"
+            ? "same-core-id"
+            : `fixture-${count - i}`,
+        target,
+        host: target.split(":")[0],
+        protocol: i % 12 === 4 ? "udp" : "tcp",
+        process: i % 3 === 0 ? "C:\\Apps\\Code.exe" : null,
+        exit,
+        policyId: direct ? "cn-domain" : "work",
+        policyName: direct ? "国内站点" : "工作服务",
+        rule: `rule_set=policy-${direct ? "cn-domain" : "work"} => route(${exit ?? "unknown"})`,
+        started: new Date(logStarted - i * 2000).toISOString(),
+        upload: 12345 + i * 100 + activityStep,
+        download: 54321 + i * 1000 + activityStep,
+        active:
+          i % 12 < 9 &&
+          !(activityScenario === "live" && activityStep > 0 && i === 1),
+        lastSeen: logStarted + activityStep,
+      };
+    });
+    if (activityScenario === "live" && activityStep > 0)
+      items.unshift({
+        ...items[0],
+        sequence: 13,
+        id: "fixture-13",
+        target: "new.example.com:443",
+        exit: "proxy",
+      });
+    return items;
+  };
+  const readActivity = async (query) => {
+    activityRequests.push(clone(query));
+    activityRequests.splice(0, Math.max(0, activityRequests.length - 100));
+    if (
+      query.limit < 1 ||
+      query.limit > 100 ||
+      new TextEncoder().encode(query.search).length > 256 ||
+      !["all", "active", "ended"].includes(query.state)
+    )
+      throw Error("活动查询参数无效");
+    if (query.sessionId !== null && query.sessionId !== coreState.sessionId)
+      throw Error("活动会话已改变，请刷新");
+    const usable =
+      runtime.pid &&
+      settings.profile.mode === "generated" &&
+      activityScenario !== "unavailable";
+    const all = usable ? activityItems() : [];
+    const summary = usable
+      ? {
+          ...coreState.activity,
+          state:
+            activityScenario === "stale" || activityScenario === "initial"
+              ? "stale"
+              : activityScenario === "overflow"
+                ? "overflow"
+                : "ready",
+          active: all.filter((c) => c.active).length,
+          observed: all.length,
+          uploadRate:
+            activityScenario === "initial" || activityScenario === "stale"
+              ? null
+              : 8192,
+          downloadRate:
+            activityScenario === "initial" || activityScenario === "stale"
+              ? null
+              : 49152,
+          sampledAt:
+            activityScenario === "initial" ? null : logStarted + activityStep,
+          error: activityScenario === "stale" ? "演示：活动响应中断" : null,
+        }
+      : {
+          sessionId: coreState.sessionId,
+          state: "unavailable",
+          observed: 0,
+          active: 0,
+          upload: 0,
+          download: 0,
+          uploadRate: null,
+          downloadRate: null,
+          sampledAt: null,
+          error: null,
+        };
+    const items = all.filter(
+      (c) =>
+        (query.state === "all" || (query.state === "active") === c.active) &&
+        (query.after === null || c.sequence < query.after) &&
+        `${c.target} ${c.policyName}`
+          .toLowerCase()
+          .includes(query.search.toLowerCase()),
+    );
+    const selected = items.slice(0, query.limit);
+    const result = {
+      summary: clone(summary),
+      items: clone(selected),
+      next: items.length > query.limit ? selected.at(-1).sequence : null,
+      truncated: summary.state === "overflow",
+    };
+    const read = ++activityReads;
+    if (activityScenario === "delay")
+      await new Promise((resolve) => setTimeout(resolve, 600));
+    if (
+      activityScenario === "error" ||
+      (activityScenario === "recover" && read === 2)
+    )
+      throw Error("演示：活动读取失败");
+    return result;
+  };
+  window.__SING_SHELL_ACTIVITY_FIXTURE__ = {
+    requests: activityRequests,
+    scenario(value) {
+      activityScenario = value;
+      activityReads = 0;
+    },
+    advance() {
+      activityStep++;
+    },
+    reconnect() {
+      connect(settings.profile.nodes[0].id);
+    },
+  };
+  if (activityScenario) connect(settings.profile.nodes[0].id);
   window.__TAURI_INTERNALS__ = {
     transformCallback(fn) {
       const id = ++callbackId;
@@ -361,6 +536,7 @@ function bootstrap(appVersion) {
             coreState.canImport = true;
             coreState.phase = "stopped";
             coreState.activity = null;
+            coreState.sessionId = null;
             runtime.pid = null;
             runtime.status = "stopped";
           }
@@ -584,6 +760,8 @@ function bootstrap(appVersion) {
           coreState.phase = "stopped";
           coreState.canStop = false;
           coreState.canImport = true;
+          coreState.sessionId = null;
+          coreState.activity = null;
         case "profile_mode":
           settings.profile.mode = args.mode;
           coreState.canSelectNode = args.mode === "generated";
@@ -591,45 +769,7 @@ function bootstrap(appVersion) {
           settings.nodesRevision++;
           return;
         case "activity_snapshot":
-          return {
-            summary: clone(
-              coreState.activity ?? {
-                sessionId: null,
-                state: "unavailable",
-                observed: 0,
-                active: 0,
-                upload: 0,
-                download: 0,
-                uploadRate: null,
-                downloadRate: null,
-                sampledAt: null,
-                error: null,
-              },
-            ),
-            items: runtime.pid
-              ? [
-                  {
-                    sequence: 2,
-                    id: "fixture-connection",
-                    target: "api.example.com:443",
-                    host: "api.example.com",
-                    protocol: "tcp",
-                    process: null,
-                    exit: "proxy",
-                    policyId: "work",
-                    policyName: "工作服务",
-                    rule: "rule_set=policy-work => route(proxy)",
-                    started: new Date().toISOString(),
-                    upload: 12345,
-                    download: 54321,
-                    active: true,
-                    lastSeen: Date.now(),
-                  },
-                ]
-              : [],
-            next: null,
-            truncated: false,
-          };
+          return readActivity(args.query);
         case "read_events":
           return clone(events.filter((e) => e.sequence > args.after));
         case "read_logs": {

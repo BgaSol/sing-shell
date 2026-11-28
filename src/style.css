@@ -16,6 +16,7 @@
   --soft: #fff0bc;
   --green: #176b4f;
   --green-bg: #d5f1e5;
+  --protocol-bg: #bde9db;
   --error: #a12c38;
   --error-bg: #ffd7cc;
   --focus: #5346a6;
@@ -176,9 +177,7 @@ p {
   margin-left: 6px;
 }
 button,
-.tag,
-.activity-stats,
-.traffic {
+.tag {
   font-variant-numeric: tabular-nums;
 }
 .topbar {
@@ -454,7 +453,7 @@ main {
   height: 32px;
   border: 2px solid var(--line);
   border-radius: 7px;
-  background: #bde9db;
+  background: var(--protocol-bg);
   font-size: 10px;
   font-weight: 700;
   flex-shrink: 0;
@@ -636,75 +635,8 @@ main {
 #external-core-path {
   overflow-wrap: anywhere;
 }
-.activity-stats {
-  display: flex;
-  gap: 20px;
-  flex-wrap: wrap;
-  padding: 10px 0;
-  margin-bottom: 10px;
-  border-block: 1px solid #b8b3a1;
-}
-.activity-stats > div {
-  flex: 1;
-  min-width: 100px;
-}
-.activity-stats span {
-  display: block;
-  font-size: 11px;
-  color: var(--muted);
-}
-.activity-stats strong {
-  font-size: 15px;
-}
-.connection-detail {
-  border-bottom: 1px solid #b8b3a1;
-}
-.connection-detail summary {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 9px 2px;
-  cursor: pointer;
-  list-style: none;
-}
-.connection-detail summary:hover {
-  background: var(--paper);
-}
-.connection-detail dl {
-  display: grid;
-  grid-template-columns: 75px minmax(0, 1fr);
-  gap: 5px 10px;
-  font-size: 12px;
-  padding: 0 8px 12px;
-  margin: 0;
-}
-.connection-detail dt {
-  color: var(--muted);
-}
-.connection-detail dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-.traffic {
-  font-size: 11px;
-  white-space: pre-line;
-  text-align: right;
-  color: var(--muted);
-}
 summary {
   cursor: pointer;
-}
-.event {
-  font-size: 12px;
-  padding: 7px 0;
-  border-bottom: 1px solid #b8b3a1;
-}
-.event span {
-  color: var(--muted);
-  margin-right: 8px;
-}
-.events {
-  margin-top: 14px;
 }
 pre {
   white-space: pre-wrap;
