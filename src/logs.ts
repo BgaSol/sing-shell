@@ -66,7 +66,7 @@ export function createLogs() {
   function render(state: LogState) {
     follow.checked = state.follow;
     latest.style.visibility = state.follow ? "hidden" : "visible";
-    status.textContent = state.error
+    const message = state.error
       ? shown.length
         ? "日志读取失败，已保留当前内容"
         : "暂时无法读取日志"
@@ -75,6 +75,7 @@ export function createLogs() {
         : state.loading && (state.replace || !shown.length)
           ? "正在读取日志…"
           : "";
+    if (status.textContent !== message) status.textContent = message;
     if (!state.follow || pointer || selection()) return;
     if (shown === state.items) return;
     if (state.replace || stream !== state.streamId) {
@@ -155,7 +156,7 @@ export function createLogs() {
   output.addEventListener("scrollend", () => {
     userScroll = false;
   });
-  output.addEventListener("copy", (event) => {
+  document.addEventListener("copy", (event) => {
     const selected = selection();
     if (selected && event.clipboardData) {
       event.preventDefault();
