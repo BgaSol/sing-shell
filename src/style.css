@@ -337,9 +337,14 @@ button,
   padding: 10px 8px 0;
 }
 main {
+  display: flex;
+  flex-direction: column;
   padding: 16px;
   overflow: auto;
   min-width: 0;
+}
+main > * {
+  flex-shrink: 0;
 }
 .page-head {
   display: flex;
@@ -383,8 +388,14 @@ main {
   flex-wrap: wrap;
   margin-bottom: 10px;
 }
+#nodes-panel {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
 .node-workspace {
   display: grid;
+  flex-grow: 1;
   grid-template-columns: 160px minmax(0, 1fr);
   gap: 16px;
 }

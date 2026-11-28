@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <title>节点布局回归</title>
+  <h1>节点布局回归</h1>
+  <pre id="results" role="status">正在检查真实页面…</pre>
+  <div id="preview" style="overflow: auto"></div>
+  <script type="module">
+    const results = document.querySelector("#results");
+    const cases = [
+      ["少量节点", 960, 720],
+      ["高窗口", 1280, 900],
+      ["空列表", 960, 720, "empty"],
+      ["搜索无结果", 960, 720, "search"],
+      ["长列表与显示更多", 960, 720, "long-list"],
+      ["大量长名称来源", 960, 720, "many-sources"],
+      ["全局错误、页内提示和原始配置", 960, 720, "notices"],
+      ["双栏断点", 761, 560],
+      ["单栏断点", 760, 560],
+      ["最小窗口", 620, 560],
+      ["窄窗口空列表", 620, 560, "empty"],
+      ["窄窗口长列表", 620, 560, "long-list"],
+      ["放大字体", 960, 720, "large-text"],
+    ];
+    const assert = (condition, message) => {
+      if (!condition) throw Error(message);
+    };
+    const passed = [];
+    try {
+      for (const [name, width, height, scenario = ""] of cases) {
+        results.textContent = [...passed, `正在检查：${name}`].join("\n");
+        const frame = document.createElement("iframe");
+        frame.width = width;
+        frame.height = height;
+        frame.style.border = "0";
+        frame.src = `/?nodesScenario=${scenario}`;
+        const loaded = new Promise((resolve) =>
+          frame.addEventListener("load", resolve, { once: true }),
+        );
+        document.querySelector("#preview").replaceChildren(frame);
+        await loaded;
+        const doc = frame.contentDocument;
+        const nextFrame = () =>
+          new Promise((resolve) => frame.contentWindow.requestAnimationFrame(resolve));
+        const deadline = Date.now() + 5000;
+        while (!doc.querySelector("#nodes-count")?.textContent) {
+          assert(Date.now() < deadline, `${name}：页面初始化超时`);
+          await new Promise((resolve) => setTimeout(resolve, 25));
+        }
+        doc.querySelector('[data-source="all"]').click();
+        if (scenario === "search") {
+          const search = doc.querySelector("#node-search");
+          search.value = "no-such-node";
+          search.dispatchEvent(new frame.contentWindow.Event("input"));
+        }
+        if (scenario === "large-text")
+          doc.documentElement.style.fontSize = "20px";
+        if (scenario === "notices") {
+          const notice = doc.querySelector("#node-notice");
+          notice.textContent = "演示：订阅更新失败，已有节点保持不变。".repeat(5);
+          notice.hidden = false;
+        }
+        const main = doc.querySelector("main");
+        const box = (element) => element.getBoundingClientRect();
+        if (scenario === "long-list") {
+          const more = doc.querySelector("#more-nodes");
+          assert(
+            !more.hidden && doc.querySelectorAll("[data-node]").length === 100,
+            `${name}：首批节点或分页操作缺失`,
+          );
+          main.scrollTop = main.scrollHeight;
+          assert(
+            box(more).bottom <= box(main).bottom && box(more).top >= box(main).top,
+            `${name}：分页操作不可达`,
+          );
+          more.click();
+          assert(
+            more.hidden && doc.querySelectorAll("[data-node]").length === 130,
+            `${name}：显示更多后节点不完整`,
+          );
+          main.scrollTop = 0;
+        }
+        await nextFrame();
+        const panel = doc.querySelector("#nodes-panel");
+        const workspace = doc.querySelector(".node-workspace");
+        const sources = doc.querySelector("#node-sources");
+        const near = (a, b) => Math.abs(a - b) <= 1;
+        const check = () => {
+          assert(main.scrollWidth <= main.clientWidth, `${name}：主内容区横向溢出`);
+          assert(doc.documentElement.scrollHeight <= height, `${name}：滚动逸出主内容区`);
+          const contentBottom = box(main).bottom - parseFloat(getComputedStyle(main).paddingBottom);
+          assert(
+            box(panel).bottom >= contentBottom - 1,
+            `${name}：节点页没有填满可用高度`,
+          );
+          if (width > 760) {
+            assert(
+              near(box(sources).top, box(workspace).top) &&
+                near(box(sources).bottom, box(workspace).bottom),
+              `${name}：分隔线未覆盖两栏`,
+            );
+            if (main.scrollHeight <= main.clientHeight)
+              assert(near(box(sources).bottom, contentBottom), `${name}：分隔线提前结束`);
+          } else {
+            assert(!sources.getClientRects().length, `${name}：窄窗口仍有来源栏`);
+            const mobile = doc.querySelector(".node-source-mobile");
+            assert(
+              near(box(doc.querySelector(".node-content")).top - box(mobile).bottom, 12),
+              `${name}：单栏内容出现多余间距`,
+            );
+          }
+        };
+        check();
+        if (["long-list", "many-sources"].includes(scenario)) {
+          assert(main.scrollHeight > main.clientHeight, `${name}：长内容没有进入主滚动区`);
+          main.scrollTop = main.scrollHeight;
+          const last = scenario === "long-list"
+            ? doc.querySelector("#node-list").lastElementChild
+            : sources.lastElementChild;
+          assert(
+            box(last).bottom <= box(main).bottom && box(last).bottom > box(main).top,
+            `${name}：末项不可达`,
+          );
+        }
+        doc.querySelector("#nav-routing").click();
+        await nextFrame();
+        assert(!panel.getClientRects().length, `${name}：切页后节点页仍占位`);
+        doc.querySelector("#nav-nodes").click();
+        await nextFrame();
+        main.scrollTop = 0;
+        check();
+        passed.push(`通过：${name}（${width}×${height}）`);
+      }
+      document.documentElement.dataset.result = "passed";
+      results.textContent = [...passed, `${cases.length} 项全部通过`].join("\n");
+    } catch (error) {
+      document.documentElement.dataset.result = "failed";
+      results.textContent = [...passed, `失败：${error.message}`].join("\n");
+      console.error(error);
+    }
+  </script>
+</html>

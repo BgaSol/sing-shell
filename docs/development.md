@@ -90,6 +90,8 @@ macOS 网络集成额外检查有效系统解析器，通过系统 getaddrinfo �
 
 `node scripts/ui-fixture.mjs` 在 127.0.0.1:1422 启动独立浏览器夹具，明确标示测试数据，复用真实前端页面但替换 IPC；不被应用导入或打入生产。用真实浏览器验证模态滚动、焦点、Esc、输入保留、设置二级、导入预览和活动详情。它不能证明真实代理或 TUN。
 
+节点布局回归打开同一服务的 `/__node-layout`，通过真实页面 iframe 自动检查默认／高窗口、空列表、搜索无结果、长列表分页、大量长名称来源、错误与模式提示、760px 断点、620×560 和放大字体。断言来源分隔线覆盖剩余高度、主内容区统一滚动、末项可达、无横向溢出以及切页隐藏；每项结果在页面显示。`?nodesScenario=empty`、`long-list`、`many-sources`、`notices` 可单独复现对应状态；不包含真实订阅请求或网络连接。
+
 活动模型由 `scripts/activity-model.test.mjs` 验证单请求与合并刷新、筛选/全局游标、换会话、离页/隐藏/切换日志的迟到结果、失败保留与恢复，以及未知出口分组和全局统计边界。活动夹具 `?activityScenario=mixed` 自动建立演示会话，另支持 `proxy`、`direct`、`unknown`、`reused-id`、`long`、`pages`、`sparse`、`live`、`initial`、`stale`、`overflow`、`unavailable`、`delay`、`error` 和 `recover`；查询实际执行状态/搜索/limit/next。`sparse` 首 100 条全为代理，下一页有直连；`live` 通过夹具的 advance 动作加入连接、补全出口并结束一项，reconnect 动作更换真实会话标识。检查 960×720、620×560、放大字体和强制颜色；轮询必须保留同一详情节点、展开、焦点及主滚动位置。
 
 分流模型回归使用可控 Promise，验证保存冻结、失败保留草稿、修订及迟到表单保护、单条合入不覆盖其他规则、全局排序和一次移除撤销。routing-row.test.mjs 直接驱动真实页面编排与共享行，覆盖默认行固有限制、独立单选组和错误、0/1/100 条容量、来源详情只读，以及默认行作为相邻 DOM 时的拖动取消和键盘末尾锚点；失败目标已消失时错误仍在页内可见。浏览器夹具 `?routingScenario=slow-save`、`slow-validation`、`save-failure`、`conflict` 分别注入慢保存、慢校验、写入失败和修订冲突，`empty`、`readonly`、`same-name`、`long-list` 提供零策略、原始配置、默认同名/同 ID 与 100 条策略场景；只模拟这些交互结果，域名／IP 完整校验继续由 Rust 测试负责。

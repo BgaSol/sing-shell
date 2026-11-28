@@ -9,6 +9,7 @@ function bootstrap(appVersion) {
   const logStarted = Date.now();
   const clone = (value) => structuredClone(value);
   const scenario = new URLSearchParams(location.search).get("routingScenario");
+  const nodesScenario = new URLSearchParams(location.search).get("nodesScenario");
   let activityScenario = new URLSearchParams(location.search).get(
     "activityScenario",
   );
@@ -133,6 +134,25 @@ function bootstrap(appVersion) {
     startup: { restoreCoreOnLaunch: false, resumeCore: false },
     desktop: { backgroundNoticeShown: true },
   };
+  if (nodesScenario === "empty") settings.profile.nodes = [];
+  if (nodesScenario === "long-list") {
+    const examples = settings.profile.nodes;
+    settings.profile.nodes = Array.from({ length: 130 }, (_, index) => ({
+      ...clone(examples[index % examples.length]),
+      id: `node-${index}`,
+      server: `node-${index}.example.com`,
+    }));
+  }
+  if (nodesScenario === "many-sources")
+    settings.profile.subscriptions = Array.from({ length: 30 }, (_, index) => ({
+      id: `source-${index}`,
+      name: `订阅 ${index + 1} · ${"LongSourceName".repeat(4)}`,
+      host: "subscription.example.test",
+      revision: 1,
+      updatedAt: null,
+      count: 0,
+    }));
+  if (nodesScenario === "notices") settings.profile.mode = "externalConfig";
   if (scenario === "empty") policies.splice(0);
   if (scenario === "readonly") settings.profile.mode = "externalConfig";
   if (scenario === "same-name")
@@ -211,6 +231,8 @@ function bootstrap(appVersion) {
     version: null,
     error: null,
   };
+  if (nodesScenario === "notices")
+    coreState.configError = "演示：配置尚未通过校验，请检查本地配置。".repeat(8);
   let exitRequest = null,
     pending = null;
   const events = [];
@@ -895,6 +917,10 @@ const server = await createServer({
         ];
       },
       configureServer(server) {
+        server.middlewares.use("/__node-layout", (_req, res) => {
+          res.setHeader("Content-Type", "text/html; charset=utf-8");
+          res.end(readFileSync("scripts/node-layout.html", "utf8"));
+        });
         server.middlewares.use("/__fixture.js", (_req, res) => {
           res.setHeader("Content-Type", "application/javascript");
           res.end(`(${bootstrap.toString()})(${JSON.stringify(appVersion)});`);
