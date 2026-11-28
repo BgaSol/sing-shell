@@ -1,0 +1,546 @@
+{
+  "version": "0.14.0",
+  "source": "00ec3992441226d0c2b052d84960e68ba19ff407",
+  "packageSource": "a280339fa03fb8bca1f09a79d1bbe27796d3af10",
+  "networkRun": "46188868596",
+  "checkRun": "46188868553",
+  "reports": [
+    {
+      "target": "x86_64-pc-windows-msvc",
+      "basic": {
+        "target": "x86_64-pc-windows-msvc",
+        "platform": "win32",
+        "arch": "x64",
+        "version": "1.14.4",
+        "passed": true,
+        "verified": [
+          "official archive identity, native executable and controlled TUN configuration",
+          "actual privileged TUN interface created",
+          "TCP IPv4 through controlled TUN route",
+          "UDP IPv4 through controlled TUN route",
+          "TCP IPv6 through controlled TUN route",
+          "UDP IPv6 through controlled TUN route",
+          "TUN interface released after actual process exit"
+        ],
+        "skipped": [
+          "interactive system authorization and installed application identity"
+        ],
+        "kernel": "10.0.26100",
+        "archive": {
+          "name": "sing-box-1.14.4-windows-amd64.zip",
+          "digest": "sha256:99185d75d314a07dbba4a130c8ad986cbeb629a07927975636b341ca61f991df"
+        },
+        "resources": [
+          "sing-box-1.14.4-windows-amd64/libcronet.dll"
+        ],
+        "log": "\u001b[36mINFO\u001b[0m[0000] inbound/tun[test-tun]: started at ss-preflight\n\u001b[36mINFO\u001b[0m[0000] network: updated default interface Ethernet 4, index 15\n\u001b[36mINFO\u001b[0m[0000] network: updated network environment: gateway 10.1.0.1, gateway_mac 12:34:56:78:9a:bc\n\u001b[36mINFO\u001b[0m[0000] sing-box started (0.77s)\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;41m3593877529\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection from 172.29.255.1:50138\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;41m3593877529\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection to 198.51.100.1:53531\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;41m3593877529\u001b[0m 0ms] outbound/direct[direct]: outbound connection to 127.0.0.1:53531\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;48m1208536096\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection from 172.29.255.1:55724\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;48m1208536096\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection to 198.51.100.1:53531\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;48m1208536096\u001b[0m 0ms] outbound/direct[direct]: outbound packet connection\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;118m613114982\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection from [fdfe:dbca:199::1]:50140\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;118m613114982\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection to [fdfe:dbca:199::99]:53531\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;118m613114982\u001b[0m 0ms] outbound/direct[direct]: outbound connection to 127.0.0.1:53531\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;120m950483048\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection from [fdfe:dbca:199::1]:55726\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;120m950483048\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection to [fdfe:dbca:199::99]:53531\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;120m950483048\u001b[0m 0ms] outbound/direct[direct]: outbound packet connection\n"
+      },
+      "bypassPrerequisite": {
+        "target": "x86_64-pc-windows-msvc",
+        "version": "1.14.4",
+        "passed": true,
+        "verified": [
+          "isolated local DNS query without TUN",
+          "short-lived local DNS obtains fresh physical result while old TUN holds different pinned result"
+        ],
+        "log": "\u001b[36mINFO\u001b[0m[0000] inbound/tun[tun-in]: started at sing-shell\n\u001b[36mINFO\u001b[0m[0000] network: updated default interface Ethernet 4, index 15\n\u001b[36mINFO\u001b[0m[0000] network: updated network environment: gateway 10.1.0.1, gateway_mac 12:34:56:78:9a:bc\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;42m2791046385\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection from 172.19.0.1:53181\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;42m2791046385\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection to 172.19.0.2:53\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;42m2791046385\u001b[0m 0ms] outbound/direct[direct]: outbound packet connection\n\u001b[36mINFO\u001b[0m[0000] clash-api: restful api listening at 127.0.0.1:50148\n\u001b[36mINFO\u001b[0m[0000] sing-box started (0.33s)\n\u001b[36mINFO\u001b[0m[0000] dns: exchanged A example.com. 600 IN A 192.0.2.71\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;37m3062674453\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection from [fdfe:dcba:9876::1]:60608\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;37m3062674453\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection to [fdfe:dcba:9876::2]:53\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;223m3255992015\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection from [fdfe:dcba:9876::1]:53837\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;223m3255992015\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection to [fdfe:dcba:9876::2]:53\n\u001b[31mERROR\u001b[0m[0000] [\u001b[38;5;37m3062674453\u001b[0m 0ms] connection: listen packet connection using  using outbound/direct[direct]: loopback connection to TUN range\n\u001b[31mERROR\u001b[0m[0000] [\u001b[38;5;223m3255992015\u001b[0m 0ms] connection: listen packet connection using  using outbound/direct[direct]: loopback connection to TUN range\n"
+      },
+      "fakeip": {
+        "target": "x86_64-pc-windows-msvc",
+        "coreVersion": "1.14.4",
+        "passed": true,
+        "offlineFirstInstall": true,
+        "verified": [
+          "production DNS rules return IPv4 Fake-IP and empty AAAA",
+          "core resolves real business addresses while node bootstrap uses IPv6",
+          "IPv6 fixture accepts TCP but fails TLS; IPv4 compatibility completes verified TLS",
+          "candidate check leaves the running cache usable",
+          "cached Fake-IP survives real core reconnect and changed DNS default",
+          "real IP policy selects the encrypted exit after domain restoration"
+        ],
+        "error": null
+      },
+      "integration": {
+        "target": "x86_64-pc-windows-msvc",
+        "passed": true,
+        "verified": [
+          "production worker resolves exact bypass domain, pins real DNS and confirms remaining dual-stack routes; native effective routes exclude TUN",
+          "production network worker authenticates control channel and independently verifies official core",
+          "typed node and routing become checked private TUN config",
+          "native interface and IPv4/IPv6 routes are confirmed",
+          "TCP and UDP IPv4 forwarded through selected encrypted Shadowsocks node",
+          "TCP and UDP IPv6 forwarded through selected encrypted Shadowsocks node",
+          "native system resolver receives production IPv4 Fake-IP for a proxy domain",
+          "loopback bypass remains direct",
+          "worker collects authenticated core connections with session identity and real matched policy tags",
+          "invalid protected candidate is rejected while the existing core PID and forwarding survive",
+          "selecting another node persists the choice without changing the running core, forwarding or pending settings",
+          "node import and SessionService connect freeze saved routing, confirm and persist the actual selected node; replacement reuses the worker and preserves encrypted dual-stack TCP/UDP",
+          "production worker replacement preserves cached Fake-IP mappings",
+          "saved compatibility option reaches the actual worker, preserves IPv4 and rejects public IPv6",
+          "applying saved settings reconnects the actual running node, preserves a different selected node and restores dual-stack forwarding",
+          "bypass resolution failure preserves the old core PID, fixed DNS, exclusions and forwarding; saved changes remain pending",
+          "stop releases actual TUN and terminates authorization worker",
+          "worker diagnostics do not return known node credential",
+          "unexpected official core exit is cleaned without crash reconnection",
+          "controller crash loses authorization channel; subsequent explicit connection confirms exclusive TUN ownership and clean shutdown",
+          "authorization worker crash recovers protected process identity and clears residual ownership before a new explicit session"
+        ],
+        "skipped": [
+          "interactive UAC/polkit approval",
+          "macOS administrator authorization dialog",
+          "suspend and physical network switching"
+        ],
+        "freshProtectedInstall": true,
+        "coreVersion": "1.14.4",
+        "log": ""
+      }
+    },
+    {
+      "target": "aarch64-pc-windows-msvc",
+      "basic": {
+        "target": "aarch64-pc-windows-msvc",
+        "platform": "win32",
+        "arch": "arm64",
+        "version": "1.14.4",
+        "passed": true,
+        "verified": [
+          "official archive identity, native executable and controlled TUN configuration",
+          "actual privileged TUN interface created",
+          "TCP IPv4 through controlled TUN route",
+          "UDP IPv4 through controlled TUN route",
+          "TCP IPv6 through controlled TUN route",
+          "UDP IPv6 through controlled TUN route",
+          "TUN interface released after actual process exit"
+        ],
+        "skipped": [
+          "interactive system authorization and installed application identity"
+        ],
+        "kernel": "10.0.26200",
+        "archive": {
+          "name": "sing-box-1.14.4-windows-arm64.zip",
+          "digest": "sha256:8cd0a4d0cd8cd480be5731ac31f17038969a42d12add9feb6e031fd43d85bbae"
+        },
+        "resources": [
+          "sing-box-1.14.4-windows-arm64/libcronet.dll"
+        ],
+        "log": "\u001b[36mINFO\u001b[0m[0001] inbound/tun[test-tun]: started at ss-preflight\n\u001b[36mINFO\u001b[0m[0001] network: updated default interface Ethernet 5, index 16\n\u001b[36mINFO\u001b[0m[0001] network: updated network environment: gateway 10.1.0.1, gateway_mac 12:34:56:78:9a:bc\n\u001b[36mINFO\u001b[0m[0001] sing-box started (1.67s)\n\u001b[36mINFO\u001b[0m[0026] [\u001b[38;5;134m1273476726\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection from 172.29.255.1:50068\n\u001b[36mINFO\u001b[0m[0026] [\u001b[38;5;134m1273476726\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection to 198.51.100.1:59899\n\u001b[36mINFO\u001b[0m[0026] [\u001b[38;5;134m1273476726\u001b[0m 0ms] outbound/direct[direct]: outbound connection to 127.0.0.1:59899\n\u001b[36mINFO\u001b[0m[0026] [\u001b[38;5;220m1538637067\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection from 172.29.255.1:53567\n\u001b[36mINFO\u001b[0m[0026] [\u001b[38;5;220m1538637067\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection to 198.51.100.1:59899\n\u001b[36mINFO\u001b[0m[0026] [\u001b[38;5;220m1538637067\u001b[0m 0ms] outbound/direct[direct]: outbound packet connection\n\u001b[36mINFO\u001b[0m[0026] [\u001b[38;5;226m426420444\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection from [fdfe:dbca:199::1]:50070\n\u001b[36mINFO\u001b[0m[0026] [\u001b[38;5;226m426420444\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection to [fdfe:dbca:199::99]:59899\n\u001b[36mINFO\u001b[0m[0026] [\u001b[38;5;226m426420444\u001b[0m 0ms] outbound/direct[direct]: outbound connection to 127.0.0.1:59899\n\u001b[36mINFO\u001b[0m[0026] [\u001b[38;5;33m3851780584\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection from [fdfe:dbca:199::1]:53569\n\u001b[36mINFO\u001b[0m[0026] [\u001b[38;5;33m3851780584\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection to [fdfe:dbca:199::99]:59899\n\u001b[36mINFO\u001b[0m[0026] [\u001b[38;5;33m3851780584\u001b[0m 0ms] outbound/direct[direct]: outbound packet connection\n"
+      },
+      "bypassPrerequisite": {
+        "target": "aarch64-pc-windows-msvc",
+        "version": "1.14.4",
+        "passed": true,
+        "verified": [
+          "isolated local DNS query without TUN",
+          "short-lived local DNS obtains fresh physical result while old TUN holds different pinned result"
+        ],
+        "log": "\u001b[36mINFO\u001b[0m[0000] inbound/tun[tun-in]: started at sing-shell\n\u001b[36mINFO\u001b[0m[0000] network: updated default interface Ethernet 5, index 16\n\u001b[36mINFO\u001b[0m[0000] network: updated network environment: gateway 10.1.0.1, gateway_mac 12:34:56:78:9a:bc\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;28m644430348\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection from 172.19.0.1:58510\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;28m644430348\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection to 172.19.0.2:53\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;28m644430348\u001b[0m 0ms] outbound/direct[direct]: outbound packet connection\n\u001b[36mINFO\u001b[0m[0000] clash-api: restful api listening at 127.0.0.1:51234\n\u001b[36mINFO\u001b[0m[0000] sing-box started (0.46s)\n\u001b[36mINFO\u001b[0m[0000] dns: exchanged A example.com. 600 IN A 192.0.2.71\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;36m4049673451\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection from [fdfe:dcba:9876::1]:54951\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;36m4049673451\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection to [fdfe:dcba:9876::2]:53\n\u001b[31mERROR\u001b[0m[0000] [\u001b[38;5;36m4049673451\u001b[0m 0ms] connection: listen packet connection using  using outbound/direct[direct]: loopback connection to TUN range\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;33m1719553809\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection from [fdfe:dcba:9876::1]:59053\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;33m1719553809\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection to [fdfe:dcba:9876::2]:53\n\u001b[31mERROR\u001b[0m[0000] [\u001b[38;5;33m1719553809\u001b[0m 0ms] connection: listen packet connection using  using outbound/direct[direct]: loopback connection to TUN range\n"
+      },
+      "fakeip": {
+        "target": "aarch64-pc-windows-msvc",
+        "coreVersion": "1.14.4",
+        "passed": true,
+        "offlineFirstInstall": true,
+        "verified": [
+          "production DNS rules return IPv4 Fake-IP and empty AAAA",
+          "core resolves real business addresses while node bootstrap uses IPv6",
+          "IPv6 fixture accepts TCP but fails TLS; IPv4 compatibility completes verified TLS",
+          "candidate check leaves the running cache usable",
+          "cached Fake-IP survives real core reconnect and changed DNS default",
+          "real IP policy selects the encrypted exit after domain restoration"
+        ],
+        "error": null
+      },
+      "integration": {
+        "target": "aarch64-pc-windows-msvc",
+        "passed": true,
+        "verified": [
+          "production worker resolves exact bypass domain, pins real DNS and confirms remaining dual-stack routes; native effective routes exclude TUN",
+          "production network worker authenticates control channel and independently verifies official core",
+          "typed node and routing become checked private TUN config",
+          "native interface and IPv4/IPv6 routes are confirmed",
+          "TCP and UDP IPv4 forwarded through selected encrypted Shadowsocks node",
+          "TCP and UDP IPv6 forwarded through selected encrypted Shadowsocks node",
+          "native system resolver receives production IPv4 Fake-IP for a proxy domain",
+          "loopback bypass remains direct",
+          "worker collects authenticated core connections with session identity and real matched policy tags",
+          "invalid protected candidate is rejected while the existing core PID and forwarding survive",
+          "selecting another node persists the choice without changing the running core, forwarding or pending settings",
+          "node import and SessionService connect freeze saved routing, confirm and persist the actual selected node; replacement reuses the worker and preserves encrypted dual-stack TCP/UDP",
+          "production worker replacement preserves cached Fake-IP mappings",
+          "saved compatibility option reaches the actual worker, preserves IPv4 and rejects public IPv6",
+          "applying saved settings reconnects the actual running node, preserves a different selected node and restores dual-stack forwarding",
+          "bypass resolution failure preserves the old core PID, fixed DNS, exclusions and forwarding; saved changes remain pending",
+          "stop releases actual TUN and terminates authorization worker",
+          "worker diagnostics do not return known node credential",
+          "unexpected official core exit is cleaned without crash reconnection",
+          "controller crash loses authorization channel; subsequent explicit connection confirms exclusive TUN ownership and clean shutdown",
+          "authorization worker crash recovers protected process identity and clears residual ownership before a new explicit session"
+        ],
+        "skipped": [
+          "interactive UAC/polkit approval",
+          "macOS administrator authorization dialog",
+          "suspend and physical network switching"
+        ],
+        "freshProtectedInstall": true,
+        "coreVersion": "1.14.4",
+        "log": ""
+      }
+    },
+    {
+      "target": "x86_64-unknown-linux-gnu",
+      "basic": {
+        "target": "x86_64-unknown-linux-gnu",
+        "platform": "linux",
+        "arch": "x64",
+        "version": "1.14.4",
+        "passed": true,
+        "verified": [
+          "official archive identity, native executable and controlled TUN configuration",
+          "actual privileged TUN interface created",
+          "TCP IPv4 through controlled TUN route",
+          "UDP IPv4 through controlled TUN route",
+          "TCP IPv6 through controlled TUN route",
+          "UDP IPv6 through controlled TUN route",
+          "TUN interface released after actual process exit"
+        ],
+        "skipped": [
+          "interactive system authorization and installed application identity"
+        ],
+        "kernel": "6.8.0-1073-azure",
+        "archive": {
+          "name": "sing-box-1.14.4-linux-amd64.tar.gz",
+          "digest": "sha256:699a1b510aa4396b2176d32d1181920399ebf1e267835da6f3b598d0f7c24968"
+        },
+        "resources": [
+          "sing-box-1.14.4-linux-amd64/libcronet.so"
+        ],
+        "log": "\u001b[36mINFO\u001b[0m[0000] inbound/tun[test-tun]: started at ss-preflight\n\u001b[36mINFO\u001b[0m[0000] network: updated default interface eth0, index 2\n\u001b[36mINFO\u001b[0m[0000] network: updated network environment: gateway 10.1.0.1, gateway_mac 12:34:56:78:9a:bc\n\u001b[36mINFO\u001b[0m[0000] sing-box started (0.01s)\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;176m3082786208\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection from 172.29.255.1:34460\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;176m3082786208\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection to 198.51.100.1:50718\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;176m3082786208\u001b[0m 0ms] outbound/direct[direct]: outbound connection to 127.0.0.1:50718\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;81m3375231041\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection from 172.29.255.1:51593\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;81m3375231041\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection to 198.51.100.1:50718\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;81m3375231041\u001b[0m 0ms] outbound/direct[direct]: outbound packet connection\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;191m1275235583\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection from [fdfe:dbca:199::1]:36746\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;191m1275235583\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection to [fdfe:dbca:199::99]:50718\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;191m1275235583\u001b[0m 0ms] outbound/direct[direct]: outbound connection to 127.0.0.1:50718\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;33m4076693224\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection from [fdfe:dbca:199::1]:58643\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;33m4076693224\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection to [fdfe:dbca:199::99]:50718\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;33m4076693224\u001b[0m 0ms] outbound/direct[direct]: outbound packet connection\n"
+      },
+      "bypassPrerequisite": {
+        "target": "x86_64-unknown-linux-gnu",
+        "version": "1.14.4",
+        "passed": true,
+        "verified": [
+          "isolated local DNS query without TUN",
+          "short-lived local DNS obtains fresh physical result while old TUN holds different pinned result"
+        ],
+        "log": "\u001b[36mINFO\u001b[0m[0000] inbound/tun[tun-in]: started at sing-shell\n\u001b[36mINFO\u001b[0m[0000] network: updated default interface eth0, index 2\n\u001b[36mINFO\u001b[0m[0000] network: updated network environment: gateway 10.1.0.1, gateway_mac 12:34:56:78:9a:bc\n\u001b[36mINFO\u001b[0m[0000] clash-api: restful api listening at 127.0.0.1:36321\n\u001b[36mINFO\u001b[0m[0000] sing-box started (0.01s)\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;37m1484532972\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection from 172.19.0.1:45592\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;37m1484532972\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection to 172.19.0.2:53\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;147m236913539\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection from 172.19.0.1:52799\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;147m236913539\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection to 172.19.0.2:53\n\u001b[31mERROR\u001b[0m[0000] [\u001b[38;5;37m1484532972\u001b[0m 0ms] connection: listen packet connection using  using outbound/direct[direct]: loopback connection to TUN range\n\u001b[31mERROR\u001b[0m[0000] [\u001b[38;5;147m236913539\u001b[0m 0ms] connection: listen packet connection using  using outbound/direct[direct]: loopback connection to TUN range\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;222m1123465993\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection from [fdfe:dcba:9876::1]:48798\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;222m1123465993\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection to [fdfe:dcba:9876::2]:53\n\u001b[31mERROR\u001b[0m[0000] [\u001b[38;5;222m1123465993\u001b[0m 0ms] connection: listen packet connection using  using outbound/direct[direct]: loopback connection to TUN range\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;74m1907159610\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection from [fdfe:dcba:9876::1]:50207\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;74m1907159610\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection to [fdfe:dcba:9876::2]:53\n\u001b[31mERROR\u001b[0m[0000] [\u001b[38;5;74m1907159610\u001b[0m 0ms] connection: listen packet connection using  using outbound/direct[direct]: loopback connection to TUN range\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;169m1003867545\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection from [fdfe:dcba:9876::1]:45247\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;169m1003867545\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection to [fdfe:dcba:9876::2]:53\n\u001b[31mERROR\u001b[0m[0000] [\u001b[38;5;169m1003867545\u001b[0m 0ms] connection: listen packet connection using  using outbound/direct[direct]: loopback connection to TUN range\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;227m1285056516\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection from [fdfe:dcba:9876::1]:56912\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;227m1285056516\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection to [fdfe:dcba:9876::2]:53\n\u001b[31mERROR\u001b[0m[0000] [\u001b[38;5;227m1285056516\u001b[0m 0ms] connection: listen packet connection using  using outbound/direct[direct]: loopback connection to TUN range\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;49m1238142241\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection from 172.19.0.1:54519\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;49m1238142241\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection to 172.19.0.2:53\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;47m3329717494\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection from 172.19.0.1:43070\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;47m3329717494\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection to 172.19.0.2:53\n\u001b[31mERROR\u001b[0m[0000] [\u001b[38;5;49m1238142241\u001b[0m 0ms] connection: listen packet connection using  using outbound/direct[direct]: loopback connection to TUN range\n\u001b[31mERROR\u001b[0m[0000] [\u001b[38;5;47m3329717494\u001b[0m 0ms] connection: listen packet connection using  using outbound/direct[direct]: loopback connection to TUN range\n\u001b[36mINFO\u001b[0m[0000] dns: exchanged A example.com. 600 IN A 192.0.2.71\n"
+      },
+      "fakeip": {
+        "target": "x86_64-unknown-linux-gnu",
+        "coreVersion": "1.14.4",
+        "passed": true,
+        "offlineFirstInstall": true,
+        "verified": [
+          "production DNS rules return IPv4 Fake-IP and empty AAAA",
+          "core resolves real business addresses while node bootstrap uses IPv6",
+          "IPv6 fixture accepts TCP but fails TLS; IPv4 compatibility completes verified TLS",
+          "candidate check leaves the running cache usable",
+          "cached Fake-IP survives real core reconnect and changed DNS default",
+          "real IP policy selects the encrypted exit after domain restoration"
+        ],
+        "error": null
+      },
+      "integration": {
+        "target": "x86_64-unknown-linux-gnu",
+        "passed": true,
+        "verified": [
+          "production worker resolves exact bypass domain, pins real DNS and confirms remaining dual-stack routes; native effective routes exclude TUN",
+          "production network worker authenticates control channel and independently verifies official core",
+          "typed node and routing become checked private TUN config",
+          "native interface and IPv4/IPv6 routes are confirmed",
+          "TCP and UDP IPv4 forwarded through selected encrypted Shadowsocks node",
+          "TCP and UDP IPv6 forwarded through selected encrypted Shadowsocks node",
+          "native system resolver receives production IPv4 Fake-IP for a proxy domain",
+          "loopback bypass remains direct",
+          "worker collects authenticated core connections with session identity and real matched policy tags",
+          "invalid protected candidate is rejected while the existing core PID and forwarding survive",
+          "selecting another node persists the choice without changing the running core, forwarding or pending settings",
+          "node import and SessionService connect freeze saved routing, confirm and persist the actual selected node; replacement reuses the worker and preserves encrypted dual-stack TCP/UDP",
+          "production worker replacement preserves cached Fake-IP mappings",
+          "saved compatibility option reaches the actual worker, preserves IPv4 and rejects public IPv6",
+          "applying saved settings reconnects the actual running node, preserves a different selected node and restores dual-stack forwarding",
+          "bypass resolution failure preserves the old core PID, fixed DNS, exclusions and forwarding; saved changes remain pending",
+          "stop releases actual TUN and terminates authorization worker",
+          "worker diagnostics do not return known node credential",
+          "unexpected official core exit is cleaned without crash reconnection",
+          "controller crash loses authorization channel; subsequent explicit connection confirms exclusive TUN ownership and clean shutdown",
+          "authorization worker crash recovers protected process identity and clears residual ownership before a new explicit session"
+        ],
+        "skipped": [
+          "interactive UAC/polkit approval",
+          "macOS administrator authorization dialog",
+          "suspend and physical network switching"
+        ],
+        "freshProtectedInstall": true,
+        "coreVersion": "1.14.4",
+        "log": ""
+      }
+    },
+    {
+      "target": "aarch64-unknown-linux-gnu",
+      "basic": {
+        "target": "aarch64-unknown-linux-gnu",
+        "platform": "linux",
+        "arch": "arm64",
+        "version": "1.14.4",
+        "passed": true,
+        "verified": [
+          "official archive identity, native executable and controlled TUN configuration",
+          "actual privileged TUN interface created",
+          "TCP IPv4 through controlled TUN route",
+          "UDP IPv4 through controlled TUN route",
+          "TCP IPv6 through controlled TUN route",
+          "UDP IPv6 through controlled TUN route",
+          "TUN interface released after actual process exit"
+        ],
+        "skipped": [
+          "interactive system authorization and installed application identity"
+        ],
+        "kernel": "6.8.0-1073-azure",
+        "archive": {
+          "name": "sing-box-1.14.4-linux-arm64.tar.gz",
+          "digest": "sha256:436441f76ee2f7fe21b5b2d426d3cb261a480455a704865789ad533e4273ec26"
+        },
+        "resources": [
+          "sing-box-1.14.4-linux-arm64/libcronet.so"
+        ],
+        "log": "\u001b[36mINFO\u001b[0m[0000] inbound/tun[test-tun]: started at ss-preflight\n\u001b[36mINFO\u001b[0m[0000] network: updated default interface eth0, index 2\n\u001b[36mINFO\u001b[0m[0000] network: updated network environment: gateway 10.1.0.1, gateway_mac 12:34:56:78:9a:bc\n\u001b[36mINFO\u001b[0m[0001] sing-box started (1.00s)\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;229m3487779797\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection from 10.1.0.247:55362\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;229m3487779797\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection to 198.51.100.1:40700\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;229m3487779797\u001b[0m 0ms] outbound/direct[direct]: outbound connection to 127.0.0.1:40700\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;120m959851631\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection from 172.29.255.1:54084\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;120m959851631\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection to 198.51.100.1:40700\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;120m959851631\u001b[0m 0ms] outbound/direct[direct]: outbound packet connection\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;82m2030898242\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection from [fdfe:dbca:199::1]:50218\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;82m2030898242\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection to [fdfe:dbca:199::99]:40700\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;82m2030898242\u001b[0m 0ms] outbound/direct[direct]: outbound connection to 127.0.0.1:40700\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;226m1154835461\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection from [fdfe:dbca:199::1]:40421\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;226m1154835461\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection to [fdfe:dbca:199::99]:40700\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;226m1154835461\u001b[0m 0ms] outbound/direct[direct]: outbound packet connection\n"
+      },
+      "bypassPrerequisite": {
+        "target": "aarch64-unknown-linux-gnu",
+        "version": "1.14.4",
+        "passed": true,
+        "verified": [
+          "isolated local DNS query without TUN",
+          "short-lived local DNS obtains fresh physical result while old TUN holds different pinned result"
+        ],
+        "log": "\u001b[36mINFO\u001b[0m[0000] inbound/tun[tun-in]: started at sing-shell\n\u001b[36mINFO\u001b[0m[0000] network: updated default interface eth0, index 2\n\u001b[36mINFO\u001b[0m[0000] network: updated network environment: gateway 10.1.0.1, gateway_mac 12:34:56:78:9a:bc\n\u001b[36mINFO\u001b[0m[0000] clash-api: restful api listening at 127.0.0.1:37149\n\u001b[36mINFO\u001b[0m[0000] sing-box started (0.02s)\n\u001b[36mINFO\u001b[0m[0000] dns: exchanged A example.com. 600 IN A 192.0.2.71\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;194m2502935548\u001b[0m 0ms] inbound/tun[tun-in]: inbound connection from 172.19.0.1:41392\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;194m2502935548\u001b[0m 0ms] inbound/tun[tun-in]: inbound connection to 168.63.129.16:80\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;194m2502935548\u001b[0m 0ms] outbound/direct[direct]: outbound connection to 168.63.129.16:80\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;78m952395582\u001b[0m 0ms] inbound/tun[tun-in]: inbound connection from 172.19.0.1:41550\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;78m952395582\u001b[0m 0ms] inbound/tun[tun-in]: inbound connection to 168.63.129.16:32526\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;78m952395582\u001b[0m 0ms] outbound/direct[direct]: outbound connection to 168.63.129.16:32526\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;208m641171904\u001b[0m 0ms] inbound/tun[tun-in]: inbound connection from 172.19.0.1:41558\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;208m641171904\u001b[0m 0ms] inbound/tun[tun-in]: inbound connection to 168.63.129.16:32526\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;208m641171904\u001b[0m 0ms] outbound/direct[direct]: outbound connection to 168.63.129.16:32526\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;159m775551816\u001b[0m 0ms] inbound/tun[tun-in]: inbound connection from 172.19.0.1:41574\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;159m775551816\u001b[0m 0ms] inbound/tun[tun-in]: inbound connection to 168.63.129.16:32526\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;159m775551816\u001b[0m 0ms] outbound/direct[direct]: outbound connection to 168.63.129.16:32526\n"
+      },
+      "fakeip": {
+        "target": "aarch64-unknown-linux-gnu",
+        "coreVersion": "1.14.4",
+        "passed": true,
+        "offlineFirstInstall": true,
+        "verified": [
+          "production DNS rules return IPv4 Fake-IP and empty AAAA",
+          "core resolves real business addresses while node bootstrap uses IPv6",
+          "IPv6 fixture accepts TCP but fails TLS; IPv4 compatibility completes verified TLS",
+          "candidate check leaves the running cache usable",
+          "cached Fake-IP survives real core reconnect and changed DNS default",
+          "real IP policy selects the encrypted exit after domain restoration"
+        ],
+        "error": null
+      },
+      "integration": {
+        "target": "aarch64-unknown-linux-gnu",
+        "passed": true,
+        "verified": [
+          "production worker resolves exact bypass domain, pins real DNS and confirms remaining dual-stack routes; native effective routes exclude TUN",
+          "production network worker authenticates control channel and independently verifies official core",
+          "typed node and routing become checked private TUN config",
+          "native interface and IPv4/IPv6 routes are confirmed",
+          "TCP and UDP IPv4 forwarded through selected encrypted Shadowsocks node",
+          "TCP and UDP IPv6 forwarded through selected encrypted Shadowsocks node",
+          "native system resolver receives production IPv4 Fake-IP for a proxy domain",
+          "loopback bypass remains direct",
+          "worker collects authenticated core connections with session identity and real matched policy tags",
+          "invalid protected candidate is rejected while the existing core PID and forwarding survive",
+          "selecting another node persists the choice without changing the running core, forwarding or pending settings",
+          "node import and SessionService connect freeze saved routing, confirm and persist the actual selected node; replacement reuses the worker and preserves encrypted dual-stack TCP/UDP",
+          "production worker replacement preserves cached Fake-IP mappings",
+          "saved compatibility option reaches the actual worker, preserves IPv4 and rejects public IPv6",
+          "applying saved settings reconnects the actual running node, preserves a different selected node and restores dual-stack forwarding",
+          "bypass resolution failure preserves the old core PID, fixed DNS, exclusions and forwarding; saved changes remain pending",
+          "stop releases actual TUN and terminates authorization worker",
+          "worker diagnostics do not return known node credential",
+          "unexpected official core exit is cleaned without crash reconnection",
+          "controller crash loses authorization channel; subsequent explicit connection confirms exclusive TUN ownership and clean shutdown",
+          "authorization worker crash recovers protected process identity and clears residual ownership before a new explicit session"
+        ],
+        "skipped": [
+          "interactive UAC/polkit approval",
+          "macOS administrator authorization dialog",
+          "suspend and physical network switching"
+        ],
+        "freshProtectedInstall": true,
+        "coreVersion": "1.14.4",
+        "log": ""
+      }
+    },
+    {
+      "target": "aarch64-apple-darwin",
+      "basic": {
+        "target": "aarch64-apple-darwin",
+        "platform": "darwin",
+        "arch": "arm64",
+        "version": "1.14.4",
+        "passed": true,
+        "verified": [
+          "official archive identity, native executable and controlled TUN configuration",
+          "actual privileged TUN interface created",
+          "TCP IPv4 through controlled TUN route",
+          "UDP IPv4 through controlled TUN route",
+          "TCP IPv6 through controlled TUN route",
+          "UDP IPv6 through controlled TUN route",
+          "TUN interface released after actual process exit"
+        ],
+        "skipped": [
+          "interactive system authorization and installed application identity"
+        ],
+        "kernel": "25.6.0",
+        "archive": {
+          "name": "sing-box-1.14.4-darwin-arm64.tar.gz",
+          "digest": "sha256:0d8c7f5ed5d587b0f1a5e9772a708ec3bfa4ac4c9329604b01d8d9c2ba406838"
+        },
+        "resources": [],
+        "log": "\u001b[36mINFO\u001b[0m[0000] inbound/tun[test-tun]: started at utun223\n\u001b[36mINFO\u001b[0m[0000] network: updated default interface en0, index 7\n\u001b[36mINFO\u001b[0m[0000] network: updated network environment: gateway 192.168.64.1, gateway_mac a6:77:f3:80:b0:64\n\u001b[36mINFO\u001b[0m[0000] sing-box started (0.04s)\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;206m2731313342\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection from 172.29.255.1:49177\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;206m2731313342\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection to 198.51.100.1:52936\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;206m2731313342\u001b[0m 0ms] outbound/direct[direct]: outbound connection to 127.0.0.1:52936\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;191m1865251759\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection from 172.29.255.1:62040\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;191m1865251759\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection to 198.51.100.1:52936\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;191m1865251759\u001b[0m 0ms] outbound/direct[direct]: outbound packet connection\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;103m1332152407\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection from [fdfe:dbca:199::1]:49179\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;103m1332152407\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection to [fdfe:dbca:199::99]:52936\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;103m1332152407\u001b[0m 0ms] outbound/direct[direct]: outbound connection to 127.0.0.1:52936\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;219m1483846347\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection from [fdfe:dbca:199::1]:61439\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;219m1483846347\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection to [fdfe:dbca:199::99]:52936\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;219m1483846347\u001b[0m 0ms] outbound/direct[direct]: outbound packet connection\n"
+      },
+      "bypassPrerequisite": {
+        "target": "aarch64-apple-darwin",
+        "version": "1.14.4",
+        "passed": true,
+        "verified": [
+          "isolated local DNS query without TUN",
+          "short-lived local DNS obtains fresh physical result while old TUN holds different pinned result"
+        ],
+        "log": "\u001b[36mINFO\u001b[0m[0000] inbound/tun[tun-in]: started at utun223\n\u001b[36mINFO\u001b[0m[0000] network: updated default interface en0, index 7\n\u001b[36mINFO\u001b[0m[0000] network: updated network environment: gateway 192.168.64.1, gateway_mac a6:77:f3:80:b0:64\n\u001b[36mINFO\u001b[0m[0000] clash-api: restful api listening at 127.0.0.1:49186\n\u001b[36mINFO\u001b[0m[0000] sing-box started (0.01s)\n\u001b[36mINFO\u001b[0m[0000] dns: exchanged A example.com. 600 IN A 192.0.2.71\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;84m1022808723\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection from 172.19.0.1:49385\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;84m1022808723\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection to 17.253.5.138:443\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;84m1022808723\u001b[0m 0ms] outbound/direct[direct]: outbound packet connection\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;106m1686280282\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection from 172.19.0.1:64258\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;106m1686280282\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection to 17.253.253.7:443\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;106m1686280282\u001b[0m 0ms] outbound/direct[direct]: outbound packet connection\n"
+      },
+      "fakeip": {
+        "target": "aarch64-apple-darwin",
+        "coreVersion": "1.14.4",
+        "passed": true,
+        "offlineFirstInstall": true,
+        "verified": [
+          "production DNS rules return IPv4 Fake-IP and empty AAAA",
+          "core resolves real business addresses while node bootstrap uses IPv6",
+          "IPv6 fixture accepts TCP but fails TLS; IPv4 compatibility completes verified TLS",
+          "candidate check leaves the running cache usable",
+          "cached Fake-IP survives real core reconnect and changed DNS default",
+          "real IP policy selects the encrypted exit after domain restoration"
+        ],
+        "error": null
+      },
+      "integration": {
+        "target": "aarch64-apple-darwin",
+        "passed": true,
+        "verified": [
+          "production worker resolves exact bypass domain, pins real DNS and confirms remaining dual-stack routes; native effective routes exclude TUN",
+          "production network worker authenticates control channel and independently verifies official core",
+          "typed node and routing become checked private TUN config",
+          "native interface and IPv4/IPv6 routes are confirmed",
+          "TCP and UDP IPv4 forwarded through selected encrypted Shadowsocks node",
+          "TCP and UDP IPv6 forwarded through selected encrypted Shadowsocks node",
+          "native system resolver receives production IPv4 Fake-IP for a proxy domain",
+          "macOS system Fake-IP reaches its restored real destination through TCP and UDP TUN traffic",
+          "macOS effective resolver selects temporary TUN DNS; system getaddrinfo resolves a domain through production DNS rules (external DoH upstream required)",
+          "loopback bypass remains direct",
+          "worker collects authenticated core connections with session identity and real matched policy tags",
+          "invalid protected candidate is rejected while the existing core PID and forwarding survive",
+          "selecting another node persists the choice without changing the running core, forwarding or pending settings",
+          "node import and SessionService connect freeze saved routing, confirm and persist the actual selected node; replacement reuses the worker and preserves encrypted dual-stack TCP/UDP",
+          "production worker replacement preserves cached Fake-IP mappings",
+          "saved compatibility option reaches the actual worker, preserves IPv4 and rejects public IPv6",
+          "applying saved settings reconnects the actual running node, preserves a different selected node and restores dual-stack forwarding",
+          "bypass resolution failure preserves the old core PID, fixed DNS, exclusions and forwarding; saved changes remain pending",
+          "stop releases actual TUN and terminates authorization worker",
+          "worker diagnostics do not return known node credential",
+          "temporary resolver released and all existing network-service DNS preferences preserved",
+          "unexpected official core exit is cleaned without crash reconnection",
+          "controller crash loses authorization channel; subsequent explicit connection confirms exclusive TUN ownership and clean shutdown",
+          "authorization worker crash recovers protected process identity and clears residual ownership before a new explicit session"
+        ],
+        "skipped": [
+          "interactive UAC/polkit approval",
+          "macOS administrator authorization dialog",
+          "suspend and physical network switching"
+        ],
+        "freshProtectedInstall": true,
+        "coreVersion": "1.14.4",
+        "cachedFake": "198.18.0.3",
+        "dnsReleaseMs": [
+          20,
+          14
+        ],
+        "log": ""
+      }
+    }
+  ],
+  "initialNetworkVerificationFailure": {
+    "run": "46188055777",
+    "source": "a280339fa03fb8bca1f09a79d1bbe27796d3af10",
+    "cause": "The integration script sent the retired source field instead of the new origin field; the worker rejected the test input before starting TUN",
+    "reports": [
+      {
+        "target": "x86_64-pc-windows-msvc",
+        "passed": false,
+        "verified": [],
+        "skipped": [
+          "interactive UAC/polkit approval",
+          "macOS administrator authorization dialog",
+          "suspend and physical network switching"
+        ],
+        "freshProtectedInstall": true,
+        "error": "Error: worker exited 1: unknown field `source`, expected one of `id`, `name`, `origin`, `tags`, `spec` at line 1 column 76\n",
+        "log": "unknown field `source`, expected one of `id`, `name`, `origin`, `tags`, `spec` at line 1 column 76\n"
+      },
+      {
+        "target": "aarch64-pc-windows-msvc",
+        "passed": false,
+        "verified": [],
+        "skipped": [
+          "interactive UAC/polkit approval",
+          "macOS administrator authorization dialog",
+          "suspend and physical network switching"
+        ],
+        "freshProtectedInstall": true,
+        "error": "Error: worker exited 1: unknown field `source`, expected one of `id`, `name`, `origin`, `tags`, `spec` at line 1 column 76\n",
+        "log": "unknown field `source`, expected one of `id`, `name`, `origin`, `tags`, `spec` at line 1 column 76\n"
+      },
+      {
+        "target": "x86_64-unknown-linux-gnu",
+        "passed": false,
+        "verified": [],
+        "skipped": [
+          "interactive UAC/polkit approval",
+          "macOS administrator authorization dialog",
+          "suspend and physical network switching"
+        ],
+        "freshProtectedInstall": true,
+        "error": "Error: worker exited 1: unknown field `source`, expected one of `id`, `name`, `origin`, `tags`, `spec` at line 1 column 76\n",
+        "routeDiagnostics": "[{\"dst\":\"default\",\"gateway\":\"10.1.0.1\",\"dev\":\"eth0\",\"protocol\":\"dhcp\",\"prefsrc\":\"10.1.0.5\",\"metric\":100,\"flags\":[]},{\"dst\":\"10.1.0.0/20\",\"dev\":\"eth0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"10.1.0.5\",\"metric\":100,\"flags\":[]},{\"dst\":\"10.1.0.1\",\"dev\":\"eth0\",\"protocol\":\"dhcp\",\"scope\":\"link\",\"prefsrc\":\"10.1.0.5\",\"metric\":100,\"flags\":[]},{\"dst\":\"168.63.129.16\",\"gateway\":\"10.1.0.1\",\"dev\":\"eth0\",\"protocol\":\"dhcp\",\"prefsrc\":\"10.1.0.5\",\"metric\":100,\"flags\":[]},{\"dst\":\"169.254.169.254\",\"gateway\":\"10.1.0.1\",\"dev\":\"eth0\",\"protocol\":\"dhcp\",\"prefsrc\":\"10.1.0.5\",\"metric\":100,\"flags\":[]},{\"dst\":\"172.17.0.0/16\",\"dev\":\"docker0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.17.0.1\",\"flags\":[\"linkdown\"]},{\"type\":\"local\",\"dst\":\"10.1.0.5\",\"dev\":\"eth0\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"host\",\"prefsrc\":\"10.1.0.5\",\"flags\":[]},{\"type\":\"broadcast\",\"dst\":\"10.1.15.255\",\"dev\":\"eth0\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"10.1.0.5\",\"flags\":[]},{\"type\":\"local\",\"dst\":\"127.0.0.0/8\",\"dev\":\"lo\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"host\",\"prefsrc\":\"127.0.0.1\",\"flags\":[]},{\"type\":\"local\",\"dst\":\"127.0.0.1\",\"dev\":\"lo\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"host\",\"prefsrc\":\"127.0.0.1\",\"flags\":[]},{\"type\":\"broadcast\",\"dst\":\"127.255.255.255\",\"dev\":\"lo\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"127.0.0.1\",\"flags\":[]},{\"type\":\"local\",\"dst\":\"172.17.0.1\",\"dev\":\"docker0\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"host\",\"prefsrc\":\"172.17.0.1\",\"flags\":[]},{\"type\":\"broadcast\",\"dst\":\"172.17.255.255\",\"dev\":\"docker0\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.17.0.1\",\"flags\":[\"linkdown\"]},{\"dst\":\"::1\",\"dev\":\"lo\",\"protocol\":\"kernel\",\"metric\":256,\"flags\":[],\"pref\":\"medium\"},{\"dst\":\"fe80::/64\",\"dev\":\"eth0\",\"protocol\":\"kernel\",\"metric\":256,\"flags\":[],\"pref\":\"medium\"},{\"type\":\"local\",\"dst\":\"::1\",\"dev\":\"lo\",\"table\":\"local\",\"protocol\":\"kernel\",\"metric\":0,\"flags\":[],\"pref\":\"medium\"},{\"type\":\"local\",\"dst\":\"fe80::e6fa:deff:fe19:63a6\",\"dev\":\"eth0\",\"table\":\"local\",\"protocol\":\"kernel\",\"metric\":0,\"flags\":[],\"pref\":\"medium\"},{\"type\":\"multicast\",\"dst\":\"ff00::/8\",\"dev\":\"eth0\",\"table\":\"local\",\"protocol\":\"kernel\",\"metric\":256,\"flags\":[],\"pref\":\"medium\"}]\n",
+        "log": "unknown field `source`, expected one of `id`, `name`, `origin`, `tags`, `spec` at line 1 column 76\n"
+      },
+      {
+        "target": "aarch64-unknown-linux-gnu",
+        "passed": false,
+        "verified": [],
+        "skipped": [
+          "interactive UAC/polkit approval",
+          "macOS administrator authorization dialog",
+          "suspend and physical network switching"
+        ],
+        "freshProtectedInstall": true,
+        "error": "Error: worker exited 1: unknown field `source`, expected one of `id`, `name`, `origin`, `tags`, `spec` at line 1 column 76\n",
+        "routeDiagnostics": "[{\"dst\":\"default\",\"gateway\":\"10.1.0.1\",\"dev\":\"eth0\",\"protocol\":\"dhcp\",\"prefsrc\":\"10.1.0.128\",\"metric\":100,\"flags\":[]},{\"dst\":\"10.1.0.0/20\",\"dev\":\"eth0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"10.1.0.128\",\"metric\":100,\"flags\":[]},{\"dst\":\"10.1.0.1\",\"dev\":\"eth0\",\"protocol\":\"dhcp\",\"scope\":\"link\",\"prefsrc\":\"10.1.0.128\",\"metric\":100,\"flags\":[]},{\"dst\":\"168.63.129.16\",\"gateway\":\"10.1.0.1\",\"dev\":\"eth0\",\"protocol\":\"dhcp\",\"prefsrc\":\"10.1.0.128\",\"metric\":100,\"flags\":[]},{\"dst\":\"169.254.169.254\",\"gateway\":\"10.1.0.1\",\"dev\":\"eth0\",\"protocol\":\"dhcp\",\"prefsrc\":\"10.1.0.128\",\"metric\":100,\"flags\":[]},{\"dst\":\"172.17.0.0/16\",\"dev\":\"docker0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.17.0.1\",\"flags\":[\"linkdown\"]},{\"type\":\"local\",\"dst\":\"10.1.0.128\",\"dev\":\"eth0\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"host\",\"prefsrc\":\"10.1.0.128\",\"flags\":[]},{\"type\":\"broadcast\",\"dst\":\"10.1.15.255\",\"dev\":\"eth0\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"10.1.0.128\",\"flags\":[]},{\"type\":\"local\",\"dst\":\"127.0.0.0/8\",\"dev\":\"lo\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"host\",\"prefsrc\":\"127.0.0.1\",\"flags\":[]},{\"type\":\"local\",\"dst\":\"127.0.0.1\",\"dev\":\"lo\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"host\",\"prefsrc\":\"127.0.0.1\",\"flags\":[]},{\"type\":\"broadcast\",\"dst\":\"127.255.255.255\",\"dev\":\"lo\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"127.0.0.1\",\"flags\":[]},{\"type\":\"local\",\"dst\":\"172.17.0.1\",\"dev\":\"docker0\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"host\",\"prefsrc\":\"172.17.0.1\",\"flags\":[]},{\"type\":\"broadcast\",\"dst\":\"172.17.255.255\",\"dev\":\"docker0\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.17.0.1\",\"flags\":[\"linkdown\"]},{\"dst\":\"::1\",\"dev\":\"lo\",\"protocol\":\"kernel\",\"metric\":256,\"flags\":[],\"pref\":\"medium\"},{\"dst\":\"fe80::/64\",\"dev\":\"eth0\",\"protocol\":\"kernel\",\"metric\":256,\"flags\":[],\"pref\":\"medium\"},{\"type\":\"local\",\"dst\":\"::1\",\"dev\":\"lo\",\"table\":\"local\",\"protocol\":\"kernel\",\"metric\":0,\"flags\":[],\"pref\":\"medium\"},{\"type\":\"local\",\"dst\":\"fe80::20d:3aff:fe60:b930\",\"dev\":\"eth0\",\"table\":\"local\",\"protocol\":\"kernel\",\"metric\":0,\"flags\":[],\"pref\":\"medium\"},{\"type\":\"multicast\",\"dst\":\"ff00::/8\",\"dev\":\"eth0\",\"table\":\"local\",\"protocol\":\"kernel\",\"metric\":256,\"flags\":[],\"pref\":\"medium\"}]\n",
+        "log": "unknown field `source`, expected one of `id`, `name`, `origin`, `tags`, `spec` at line 1 column 76\n"
+      },
+      {
+        "target": "aarch64-apple-darwin",
+        "passed": false,
+        "verified": [],
+        "skipped": [
+          "interactive UAC/polkit approval",
+          "macOS administrator authorization dialog",
+          "suspend and physical network switching"
+        ],
+        "freshProtectedInstall": true,
+        "error": "Error: worker exited 1: unknown field `source`, expected one of `id`, `name`, `origin`, `tags`, `spec` at line 1 column 76\n",
+        "routeDiagnostics": "Routing tables\n\nInternet:\nDestination        Gateway            Flags               Netif Expire\ndefault            192.168.64.1       UGScg                 en0       \n127                127.0.0.1          UCS                   lo0       \n127.0.0.1          127.0.0.1          UH                    lo0       \n169.254            link#7             UCS                   en0      !\n192.168.64         link#7             UCS                   en0      !\n192.168.64.1/32    link#7             UCS                   en0      !\n192.168.64.1       a6:77:f3:50:35:64  UHLWIir               en0   1080\n192.168.64.10/32   link#7             UCS                   en0      !\n192.168.64.255     ff:ff:ff:ff:ff:ff  UHLWbI                en0      !\n224.0.0/4          link#7             UmCS                  en0      !\n224.0.0.251        1:0:5e:0:0:fb      UHmLWI                en0       \n255.255.255.255/32 link#7             UCS                   en0      !\n\nInternet6:\nDestination                             Gateway                                 Flags               Netif Expire\ndefault                                 fe80::%utun0                            UGcIg               utun0       \ndefault                                 fe80::%utun1                            UGcIg               utun1       \ndefault                                 fe80::%utun2                            UGcIg               utun2       \ndefault                                 fe80::%utun3                            UGcIg               utun3       \n::1                                     ::1                                     UHL                   lo0       \nfe80::%lo0/64                           fe80::1%lo0                             UcI                   lo0       \nfe80::1%lo0                             link#1                                  UHLI                  lo0       \nfe80::%en0/64                           link#7                                  UCI                   en0       \nfe80::1c59:b607:f965:f043%en0           2a:65:a6:f9:89:b2                       UHLI                  lo0       \nfe80::%utun0/64                         fe80::e35a:f182:ad15:d047%utun0         UcI                 utun0       \nfe80::e35a:f182:ad15:d047%utun0         link#8                                  UHLI                  lo0       \nfe80::%utun1/64                         fe80::ed9b:b70d:89f4:2693%utun1         UcI                 utun1       \nfe80::ed9b:b70d:89f4:2693%utun1         link#9                                  UHLI                  lo0       \nfe80::%utun2/64                         fe80::3b1b:e4fd:86ec:3b61%utun2         UcI                 utun2       \nfe80::3b1b:e4fd:86ec:3b61%utun2         link#10                                 UHLI                  lo0       \nfe80::%utun3/64                         fe80::ce81:b1c:bd2c:69e%utun3           UcI                 utun3       \nfe80::ce81:b1c:bd2c:69e%utun3           link#11                                 UHLI                  lo0       \nff00::/8                                ::1                                     UmCI                  lo0       \nff00::/8                                link#7                                  UmCI                  en0       \nff00::/8                                fe80::e35a:f182:ad15:d047%utun0         UmCI                utun0       \nff00::/8                                fe80::ed9b:b70d:89f4:2693%utun1         UmCI                utun1       \nff00::/8                                fe80::3b1b:e4fd:86ec:3b61%utun2         UmCI                utun2       \nff00::/8                                fe80::ce81:b1c:bd2c:69e%utun3           UmCI                utun3       \nff01::%lo0/32                           ::1                                     UmCI                  lo0       \nff01::%en0/32                           link#7                                  UmCI                  en0       \nff01::%utun0/32                         fe80::e35a:f182:ad15:d047%utun0         UmCI                utun0       \nff01::%utun1/32                         fe80::ed9b:b70d:89f4:2693%utun1         UmCI                utun1       \nff01::%utun2/32                         fe80::3b1b:e4fd:86ec:3b61%utun2         UmCI                utun2       \nff01::%utun3/32                         fe80::ce81:b1c:bd2c:69e%utun3           UmCI                utun3       \nff02::%lo0/32                           ::1                                     UmCI                  lo0       \nff02::%en0/32                           link#7                                  UmCI                  en0       \nff02::%utun0/32                         fe80::e35a:f182:ad15:d047%utun0         UmCI                utun0       \nff02::%utun1/32                         fe80::ed9b:b70d:89f4:2693%utun1         UmCI                utun1       \nff02::%utun2/32                         fe80::3b1b:e4fd:86ec:3b61%utun2         UmCI                utun2       \nff02::%utun3/32                         fe80::ce81:b1c:bd2c:69e%utun3           UmCI                utun3       \n",
+        "log": "unknown field `source`, expected one of `id`, `name`, `origin`, `tags`, `spec` at line 1 column 76\n"
+      }
+    ],
+    "resolution": "Share the JSON node fixture with a Rust deserialization regression; rerun full native network and actual package verification with unchanged production app code and signed package bytes"
+  }
+}
