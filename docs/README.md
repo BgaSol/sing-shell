@@ -10,6 +10,8 @@
 - [图标与界面](features/appearance.md)：贝壳标识、多巴胺配色与界面状态
 - [设计规范](../DESIGN.md)：颜色角色、字体、组件与交互状态
 - [v0.13.0 发行记录](releases/v0.13.0.md)：分流拖动排序、行内 TUN 绕过、彩色日志与会话清理
+- [v0.13.0 包验证证据](releases/v0.13.0-verification.json)：固定签名原包、五原生安装升级与首次失败记录
+- [v0.13.0 网络验证证据](releases/v0.13.0-network-verification.json)：五原生 DNS、TUN 排除、核心替换与异常清理
 - [v0.12.0 发行记录](releases/v0.12.0.md)：统一多巴胺界面、自绘外壳、自动保存与操作链路重构
 - [v0.12.0 包验证证据](releases/v0.12.0-verification.json)：固定签名原包、独立复验、升级与失败记录
 - [v0.12.0 网络验证证据](releases/v0.12.0-network-verification.json)：五原生 DNS、TUN 转发、核心替换与清理
