@@ -86,7 +86,10 @@ pub async fn connect(
     progress: &impl Fn(Stage),
 ) -> Result<Connection, String> {
     progress(Stage::Registration);
-    let pipe = PathBuf::from(format!("\\\\.\\pipe\\sing-shell-network-{}", nonce()?));
+    let pipe = PathBuf::from(format!(
+        "\\\\.\\pipe\\sing-shell-network-{}",
+        crate::random::token()?
+    ));
     let server = crate::instance::network_pipe(&pipe)?;
     let executable = wide(std::env::current_exe().map_err(|e| e.to_string())?);
     let parameters = wide(format!(

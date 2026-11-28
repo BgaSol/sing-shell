@@ -57,7 +57,7 @@ pub async fn direct_connect(
     let directory = PathBuf::from("/tmp").join(format!(
         "ssn-{}-{}",
         unsafe { libc::geteuid() },
-        &nonce()?[..16]
+        &crate::random::token()?[..16]
     ));
     std::fs::DirBuilder::new()
         .mode(0o700)

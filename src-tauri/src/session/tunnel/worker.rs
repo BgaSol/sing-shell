@@ -608,14 +608,27 @@ fn cleanup(
 fn recorded_directory(root: &Path) -> Option<PathBuf> {
     let bytes = std::fs::read(root.join("runtime/current.json")).ok()?;
     let id: String = serde_json::from_slice(&bytes).ok()?;
-    if id.len() != 64 || !id.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return None;
-    }
-    Some(root.join("runtime").join(id))
+    super::recorded_runtime_directory(root, &id).ok()
 }
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn generated_token_running_directory_is_recovered() {
+        let id = crate::random::token().unwrap();
+        let root = std::env::temp_dir().join(format!("ss-running-recover-{id}"));
+        let directory = root.join("runtime").join(&id);
+        crate::private_files::directory(&directory).unwrap();
+        crate::settings::write_json(&root.join("runtime/current.json"), &id).unwrap();
+        let recorded = recorded_directory(&root);
+        let mut worker = Worker::new(root.clone(), "a".repeat(64));
+        let stopped = worker.stop();
+        let removed = !directory.exists();
+        std::fs::remove_dir_all(&root).unwrap();
+        assert_eq!(recorded, Some(directory));
+        stopped.unwrap();
+        assert!(removed);
+    }
     #[test]
     fn cleanup_failure_is_retained_and_retried() {
         let root = std::env::temp_dir().join(format!(

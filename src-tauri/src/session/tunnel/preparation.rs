@@ -67,7 +67,7 @@ pub(super) fn prepare(
     let session_id = context
         .as_ref()
         .map(|c| Ok(c.id.clone()))
-        .unwrap_or_else(crate::platform::authorization::nonce)?;
+        .unwrap_or_else(crate::random::token)?;
     let directory = root.join("runtime").join(&session_id);
     preparation
         .lock()

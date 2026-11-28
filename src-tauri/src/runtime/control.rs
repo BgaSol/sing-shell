@@ -13,7 +13,7 @@ impl Endpoint {
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).map_err(|e| e.to_string())?;
         Ok(Self {
             port: listener.local_addr().map_err(|e| e.to_string())?.port(),
-            secret: crate::platform::authorization::nonce()?,
+            secret: crate::random::token()?,
         })
     }
     pub fn config(&self) -> Value {

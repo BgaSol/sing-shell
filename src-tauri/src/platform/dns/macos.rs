@@ -87,7 +87,7 @@ impl Registration {
         physical_ready()?;
         let key = string(&format!(
             "State:/Network/Service/sing-shell-{}/DNS",
-            crate::platform::authorization::nonce()?
+            crate::random::token()?
         ))?;
         let label = string("Sing Shell temporary TUN DNS")?;
         let session = Owned(unsafe {

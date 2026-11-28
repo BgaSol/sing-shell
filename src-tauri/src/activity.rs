@@ -276,7 +276,7 @@ impl Context {
     pub fn new() -> Result<Self, String> {
         let endpoint = crate::runtime::control::Endpoint::new()?;
         Ok(Self {
-            id: crate::platform::authorization::nonce()?,
+            id: crate::random::token()?,
             port: endpoint.port,
             secret: endpoint.secret,
         })

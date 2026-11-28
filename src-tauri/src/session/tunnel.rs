@@ -23,6 +23,16 @@ use protocol::{exchange, read, write, Closed, Request, DISCONNECT_BUDGET, STOP_B
 pub use protocol::{Failure, Phase, Snapshot};
 use worker::Worker;
 
+fn recorded_runtime_directory(root: &std::path::Path, id: &str) -> Result<PathBuf, String> {
+    // Older recovery readers also accepted 64-digit IDs; retain that only for cleanup.
+    if !crate::random::is_token(id)
+        && !(id.len() == 64 && id.bytes().all(|b| b.is_ascii_hexdigit()))
+    {
+        return Err("运行目录记录无效".into());
+    }
+    Ok(root.join("runtime").join(id))
+}
+
 struct Command {
     request: Request,
     reply: Option<mpsc::Sender<Snapshot>>,
@@ -533,6 +543,24 @@ impl Drop for Tunnel {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn recorded_directories_are_bounded_to_session_names() {
+        let root = PathBuf::from("test-root");
+        for id in [crate::random::token().unwrap(), "A".repeat(64)] {
+            assert_eq!(
+                recorded_runtime_directory(&root, &id).unwrap(),
+                root.join("runtime").join(id)
+            );
+        }
+        for id in [
+            "../outside".into(),
+            "a".repeat(47),
+            "g".repeat(48),
+            "a".repeat(65),
+        ] {
+            assert!(recorded_runtime_directory(&root, &id).is_err());
+        }
+    }
     #[test]
     fn close_timeout_preserves_owner_and_retry_joins_the_same_thread() {
         let tunnel = Tunnel::new(std::env::temp_dir());

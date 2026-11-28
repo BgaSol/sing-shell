@@ -28,6 +28,9 @@ impl Resources {
         if self.directory.is_some() || self.process.is_some() {
             return Err("上一准备资源尚未清理".into());
         }
+        if !crate::random::is_token(id) {
+            return Err("准备目录标识无效".into());
+        }
         let directory = root.join("runtime").join(id);
         crate::private_files::directory(&directory)?;
         self.directory = Some(directory.clone());
@@ -73,11 +76,8 @@ impl Resources {
             Err(e) => return Err(e.to_string()),
         };
         let id: String = serde_json::from_slice(&bytes).map_err(|_| "准备目录记录无效")?;
-        if id.len() != 64 || !id.bytes().all(|c| c.is_ascii_hexdigit()) {
-            return Err("准备目录记录无效".into());
-        }
         Self {
-            directory: Some(root.join("runtime").join(id)),
+            directory: Some(super::recorded_runtime_directory(root, &id)?),
             process: None,
         }
         .close(root)
@@ -218,6 +218,33 @@ fn resolve_with_server(
 mod tests {
     use super::*;
     #[test]
+    fn generated_token_preparation_directory_is_recovered() {
+        let id = crate::random::token().unwrap();
+        let root = std::env::temp_dir().join(format!("ss-prep-recover-{id}"));
+        let directory = Resources::default().create(&root, &id).unwrap();
+        let recovered = Resources::recover(&root);
+        let removed = !directory.exists();
+        std::fs::remove_dir_all(&root).unwrap();
+        recovered.unwrap();
+        assert!(removed);
+    }
+    #[test]
+    fn legacy_directory_is_cleaned_without_becoming_a_new_token() {
+        let root = std::env::temp_dir().join(format!(
+            "ss-prep-legacy-{}",
+            crate::random::token().unwrap()
+        ));
+        let id = "A".repeat(64);
+        let directory = root.join("runtime").join(&id);
+        crate::private_files::directory(&directory).unwrap();
+        crate::settings::write_json(&root.join("runtime/preparing.json"), &id).unwrap();
+        assert!(Resources::default().create(&root, &id).is_err());
+        Resources::recover(&root).unwrap();
+        Resources::recover(&root).unwrap();
+        assert!(!directory.exists());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
     fn preparation_resources_remain_owned_after_task_panic() {
         let root = std::env::temp_dir().join(format!(
             "ss-prep-panic-{}-{}",
@@ -227,11 +254,13 @@ mod tests {
         let resources = Arc::new(std::sync::Mutex::new(Resources::default()));
         let task_resources = resources.clone();
         let task_root = root.clone();
+        let id = crate::random::token().unwrap();
+        let task_id = id.clone();
         let task = std::thread::spawn(move || {
             task_resources
                 .lock()
                 .unwrap()
-                .create(&task_root, &"a".repeat(64))
+                .create(&task_root, &task_id)
                 .unwrap();
             let _held = task_resources.lock().unwrap();
             panic!("preparation task panic");
@@ -244,7 +273,7 @@ mod tests {
             .close(&root)
             .unwrap();
         assert!(!root.join("runtime/preparing.json").exists());
-        assert!(!root.join("runtime").join("a".repeat(64)).exists());
+        assert!(!root.join("runtime").join(id).exists());
         std::fs::remove_dir_all(root).unwrap();
     }
     #[test]
@@ -279,7 +308,7 @@ mod tests {
         let input=ConnectionInput {node,routing:serde_json::from_value(serde_json::json!({"defaultExit":"proxy","policies":[{"id":"rd","name":"RustDesk","enabled":true,"exit":"direct","bypassTun":true,"match":{"kind":"custom","domains":[{"value":"id.example.test","includeSubdomains":false}],"ipCidrs":[]}}]})).unwrap(),versions:vec![],core_version:"1.14.4".into(),options:Default::default()};
         let mut resources = Resources::default();
         resources
-            .create(&root, &crate::platform::authorization::nonce().unwrap())
+            .create(&root, &crate::random::token().unwrap())
             .unwrap();
         let cancel = Arc::new(AtomicBool::new(false));
         let result = resolve_with_server(
@@ -307,6 +336,7 @@ mod tests {
         std::fs::create_dir_all(root.join("runtime")).unwrap();
         std::fs::write(root.join("runtime/preparing.json"), br#""../../outside""#).unwrap();
         assert!(Resources::recover(&root).is_err());
+        assert!(root.join("runtime/preparing.json").exists());
         std::fs::remove_dir_all(root).unwrap();
     }
 }

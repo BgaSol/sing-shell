@@ -94,32 +94,6 @@ impl Process {
     }
 }
 
-pub fn nonce() -> Result<String, String> {
-    let mut bytes = [0u8; 24];
-    #[cfg(windows)]
-    unsafe {
-        use windows_sys::Win32::Security::Cryptography::{
-            BCryptGenRandom, BCRYPT_USE_SYSTEM_PREFERRED_RNG,
-        };
-        if BCryptGenRandom(
-            std::ptr::null_mut(),
-            bytes.as_mut_ptr(),
-            bytes.len() as u32,
-            BCRYPT_USE_SYSTEM_PREFERRED_RNG,
-        ) < 0
-        {
-            return Err("无法生成网络会话标识".into());
-        }
-    }
-    #[cfg(unix)]
-    {
-        use std::io::Read;
-        std::fs::File::open("/dev/urandom")
-            .and_then(|mut f| f.read_exact(&mut bytes))
-            .map_err(|e| e.to_string())?;
-    }
-    Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
-}
 fn same_executable(path: &Path) -> Result<(), String> {
     let current = std::env::current_exe().map_err(|e| e.to_string())?;
     if crate::core::package::hash(&current)? != crate::core::package::hash(path)? {

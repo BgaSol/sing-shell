@@ -19,5 +19,6 @@ pub mod activity;
 pub(crate) mod ip_network;
 mod private_files;
 pub mod profile;
+mod random;
 pub mod rulesets;
 pub mod session;

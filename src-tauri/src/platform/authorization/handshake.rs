@@ -66,7 +66,7 @@ pub async fn client<S: AsyncRead + AsyncWrite + Unpin>(
         Frame::Ready {
             version: VERSION,
             nonce,
-        } if nonce.len() == 48 && nonce.bytes().all(|b| b.is_ascii_hexdigit()) => nonce,
+        } if crate::random::is_token(&nonce) => nonce,
         _ => return Err("网络 helper 协议不兼容，请退出旧实例并重新打开当前应用".into()),
     };
     // A launchd socket reports its creator until the helper accepts it.
@@ -85,7 +85,7 @@ pub async fn client<S: AsyncRead + AsyncWrite + Unpin>(
     }
 }
 pub async fn server<S: AsyncRead + AsyncWrite + Unpin>(stream: &mut S) -> Result<(), String> {
-    let nonce = super::nonce()?;
+    let nonce = crate::random::token()?;
     write(
         stream,
         &Frame::Ready {
@@ -181,6 +181,28 @@ mod tests {
                 .await
                 .unwrap_err()
                 .contains("超限"));
+        });
+    }
+    #[test]
+    fn directory_compatibility_never_relaxes_handshake_nonce() {
+        run(async {
+            for nonce in ["a".repeat(47), "a".repeat(64), "g".repeat(48)] {
+                let (mut a, mut b) = tokio::io::duplex(2048);
+                write(
+                    &mut b,
+                    &Frame::Ready {
+                        version: VERSION,
+                        nonce,
+                    },
+                )
+                .await
+                .unwrap();
+                assert!(
+                    client(&mut a, |_| panic!("invalid nonce must not authenticate"))
+                        .await
+                        .is_err()
+                );
+            }
         });
     }
     #[test]
