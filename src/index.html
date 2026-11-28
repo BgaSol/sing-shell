@@ -141,17 +141,8 @@
               <span></span><span>规则</span><span>连接方式</span
               ><span>绕过 TUN</span><span>启用</span><span></span>
             </div>
-            <div id="policy-list" class="list" aria-label="有序分流规则"></div>
-            <p id="routing-empty" class="empty" hidden>
-              添加域名、IP 或站点规则，设置流量去向。
-            </p>
-            <div class="default-policy">
-              <strong>其余流量</strong
-              ><span class="hint">未匹配上方规则时使用</span
-              ><select id="routing-default" aria-label="其余流量出口">
-                <option value="proxy">代理</option>
-                <option value="direct">直连</option>
-              </select>
+            <div id="routing-rules" class="list" aria-label="有序分流规则">
+              <div id="policy-list"></div>
             </div>
             <button
               id="undo-routing-remove"

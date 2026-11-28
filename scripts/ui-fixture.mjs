@@ -132,6 +132,21 @@ function bootstrap(appVersion) {
     startup: { restoreCoreOnLaunch: false, resumeCore: false },
     desktop: { backgroundNoticeShown: true },
   };
+  if (scenario === "empty") policies.splice(0);
+  if (scenario === "readonly") settings.profile.mode = "externalConfig";
+  if (scenario === "same-name")
+    policies.push({
+      id: "default",
+      name: "其余流量",
+      enabled: true,
+      exit: "proxy",
+      bypassTun: false,
+      match: {
+        kind: "custom",
+        domains: [{ value: "example.com", includeSubdomains: false }],
+        ipCidrs: [],
+      },
+    });
   if (scenario === "long-list") {
     for (let index = policies.length; index < 100; index++)
       policies.push({

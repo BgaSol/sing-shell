@@ -21,10 +21,9 @@
   position: relative;
   user-select: none;
   touch-action: pan-y;
-  cursor: grab;
 }
-#policy-list:not(:empty) {
-  padding-bottom: 12px;
+.routing-rule.routing-sortable {
+  cursor: grab;
 }
 .routing-rule > .routing-switch,
 .routing-bypass {
@@ -40,8 +39,10 @@
   gap: 0;
   padding: 3px 0;
   min-width: 24px;
-  cursor: grab;
   touch-action: none;
+}
+.routing-grip:enabled {
+  cursor: grab;
 }
 .routing-grip .icon {
   width: 16px;

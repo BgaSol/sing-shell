@@ -63,6 +63,7 @@ fn rule_operations_are_atomic_and_undo_keeps_later_changes_and_source_preference
             },
         )
         .unwrap();
+    let baseline = s.snapshot();
     let (saved, _) = s
         .change_routing(
             1,
@@ -72,6 +73,14 @@ fn rule_operations_are_atomic_and_undo_keeps_later_changes_and_source_preference
         )
         .unwrap();
     assert_eq!(saved.profile.routing.default_exit, Action::Direct);
+    assert_eq!(
+        saved.profile.routing.policies,
+        baseline.profile.routing.policies
+    );
+    assert_eq!(
+        serde_json::to_value(&saved.rule_preferences).unwrap(),
+        serde_json::to_value(&baseline.rule_preferences).unwrap()
+    );
     let (saved, _) = s
         .change_routing(
             2,

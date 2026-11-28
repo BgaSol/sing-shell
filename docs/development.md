@@ -88,7 +88,7 @@ macOS 网络集成额外检查有效系统解析器，通过系统 getaddrinfo �
 
 活动模型由 `scripts/activity-model.test.mjs` 验证单请求与合并刷新、筛选/全局游标、换会话、离页/隐藏/切换日志的迟到结果、失败保留与恢复，以及未知出口分组和全局统计边界。活动夹具 `?activityScenario=mixed` 自动建立演示会话，另支持 `proxy`、`direct`、`unknown`、`reused-id`、`long`、`pages`、`sparse`、`live`、`initial`、`stale`、`overflow`、`unavailable`、`delay`、`error` 和 `recover`；查询实际执行状态/搜索/limit/next。`sparse` 首 100 条全为代理，下一页有直连；`live` 通过夹具的 advance 动作加入连接、补全出口并结束一项，reconnect 动作更换真实会话标识。检查 960×720、620×560、放大字体和强制颜色；轮询必须保留同一详情节点、展开、焦点及主滚动位置。
 
-分流模型回归使用可控 Promise，验证保存冻结、失败保留草稿、修订及迟到表单保护、单条合入不覆盖其他规则、全局排序和一次移除撤销。浏览器夹具 `?routingScenario=slow-save`、`slow-validation`、`save-failure`、`conflict` 分别注入慢保存、慢校验、写入失败和修订冲突；只模拟这些交互结果，域名／IP 完整校验继续由 Rust 测试负责。
+分流模型回归使用可控 Promise，验证保存冻结、失败保留草稿、修订及迟到表单保护、单条合入不覆盖其他规则、全局排序和一次移除撤销。routing-row.test.mjs 直接驱动真实页面编排与共享行，覆盖默认行固有限制、独立单选组和错误、0/1/100 条容量、来源详情只读，以及默认行作为相邻 DOM 时的拖动取消和键盘末尾锚点；失败目标已消失时错误仍在页内可见。浏览器夹具 `?routingScenario=slow-save`、`slow-validation`、`save-failure`、`conflict` 分别注入慢保存、慢校验、写入失败和修订冲突，`empty`、`readonly`、`same-name`、`long-list` 提供零策略、原始配置、默认同名/同 ID 与 100 条策略场景；只模拟这些交互结果，域名／IP 完整校验继续由 Rust 测试负责。
 
 `src-tauri/tests/rules.rs` 覆盖独立修订、来源增删与偏好合并、固定输入指纹、缓存引用与回收；提供官方核心时额外加载全部包内 SRS 并拒绝坏格式。profile 官方集成验证多域名/IP 显式 OR、用户顺序、真实受控加密出口和鉴权活动 API，不改系统网络。
 

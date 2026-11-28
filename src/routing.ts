@@ -6,10 +6,10 @@ import {
   type RoutingChange,
   type RemovedRule,
 } from "./api";
-import { element, el, button, iconButton, errorText } from "./dom";
+import { element, button, errorText } from "./dom";
 import { editRoutingPolicy } from "./routing-editor";
 import { createRoutingSources } from "./routing-sources";
-import { exitControl, routingSwitch } from "./routing-controls";
+import { createRoutingRow, type RowTarget } from "./routing-row";
 import { canBypass, RoutingEdits } from "./routing-model";
 import { createRoutingReorder } from "./routing-reorder";
 import type { Modal } from "./modal";
@@ -22,7 +22,7 @@ export function createRouting(
   let snapshot: Snapshot | null = null,
     removed: RemovedRule | null = null,
     message = "";
-  let failure: { id: string; message: string } | null = null;
+  let failure: { target: RowTarget; message: string } | null = null;
   const edits = new RoutingEdits(core.changeRouting, changed);
   const list = element("policy-list"),
     sources = createRoutingSources(
@@ -55,6 +55,17 @@ export function createRouting(
     },
   );
 
+  const fallback = createRoutingRow(
+    { kind: "default" },
+    {
+      exit: (exit) => {
+        if (exit !== edits.routing.defaultExit)
+          void action({ kind: "default", exit });
+      },
+    },
+  );
+  element("routing-rules").append(fallback.row);
+
   async function write(change: RoutingChange): Promise<void> {
     if (!writable()) throw Error("当前不能修改分流，请等待状态确认");
     reorder.cancel();
@@ -77,7 +88,8 @@ export function createRouting(
       if (
         document.activeElement === document.body &&
         focus.isConnected &&
-        !focus.closest("[hidden]")
+        !focus.closest("[hidden]") &&
+        !(focus as HTMLButtonElement).disabled
       )
         focus.focus({ preventScroll: true });
     }
@@ -87,10 +99,18 @@ export function createRouting(
       await write(change);
     } catch (reason) {
       const id = "id" in change ? change.id : undefined;
-      if (id) failure = { id, message: errorText(reason) };
+      const target: RowTarget | null =
+        change.kind === "default"
+          ? { kind: "default" }
+          : id && edits.routing.policies.some((p) => p.id === id)
+            ? { kind: "policy", id }
+            : null;
+      if (target) failure = { target, message: errorText(reason) };
       message = edits.blocked
         ? "无法确认保存结果，恢复读取后可继续修改"
-        : errorText(reason);
+        : target
+          ? "保存失败，请查看规则行提示"
+          : errorText(reason);
       draw();
     }
   }
@@ -109,100 +129,57 @@ export function createRouting(
     );
   }
   function createRow(p: Policy) {
-    const row = el("article", "routing-rule");
-    row.dataset.policy = p.id;
-    const title = el("strong"),
-      description = el("p", "row-meta"),
-      info = el("div", "row-info");
-    info.append(title, description);
-    const grip = iconButton(
-      "grip",
-      `拖动排序 ${p.name}`,
-      () => {},
-      "routing-grip icon-button",
-    );
-    grip.setAttribute("aria-pressed", "false");
-    grip.setAttribute(
-      "aria-description",
-      "空格拿起，方向键移动，空格放下，Esc 取消",
-    );
-    const order = el("span", "routing-index");
-    grip.append(order);
-    const exit = exitControl(
-      p.exit,
-      `exit-${p.id}`,
-      `${p.name} 的出口`,
-      (exit) => void action({ kind: "exit", id: p.id, exit }),
-    );
-    const enabled = routingSwitch(
-      null,
-      `启用 ${p.name}`,
-      (enabled) => void action({ kind: "enabled", id: p.id, enabled }),
-    );
-    const bypass = routingSwitch(null, `${p.name} 绕过 TUN`, (enabled) => {
-      const current = edits.routing.policies.find((value) => value.id === p.id);
-      if (!current || !canBypass(current)) return;
-      if (
-        enabled &&
-        current.match.kind === "custom" &&
-        current.match.domains.some((d) => d.includeSubdomains)
-      ) {
-        bypass.input.checked = !!current.bypassTun;
-        edit(p.id, true);
-      } else void action({ kind: "bypass", id: p.id, enabled });
-    });
-    const bypassCell = el("div", "routing-bypass"),
-      unavailable = el("span", "routing-current", "—");
-    bypassCell.append(bypass.wrapper, unavailable);
-    const editButton = button(
-      p.match.kind === "custom" ? "编辑" : "详情",
-      () => {
-        reorder.cancel();
-        if (p.match.kind === "custom") edit(p.id);
-        else {
-          detail!.hidden = !detail!.hidden;
-          editButton.setAttribute("aria-expanded", String(!detail!.hidden));
-        }
+    const entry = createRoutingRow(
+      { kind: "policy", id: p.id },
+      {
+        exit: (exit) => {
+          if (exit !== edits.routing.policies.find((v) => v.id === p.id)?.exit)
+            void action({ kind: "exit", id: p.id, exit });
+        },
+        enabled: (enabled) =>
+          void action({ kind: "enabled", id: p.id, enabled }),
+        bypass: (enabled) => {
+          const current = edits.routing.policies.find((v) => v.id === p.id);
+          if (!current || !canBypass(current)) return;
+          if (
+            enabled &&
+            current.match.kind === "custom" &&
+            current.match.domains.some((d) => d.includeSubdomains)
+          ) {
+            entry.bypass.input.checked = !!current.bypassTun;
+            edit(p.id, true);
+          } else void action({ kind: "bypass", id: p.id, enabled });
+        },
+        edit: () => {
+          reorder.cancel();
+          if (p.match.kind === "custom") edit(p.id);
+          else {
+            detail!.hidden = !detail!.hidden;
+            entry.editButton.setAttribute(
+              "aria-expanded",
+              String(!detail!.hidden),
+            );
+          }
+        },
       },
-      "quiet",
-    );
-    const issue = el("p", "routing-row-error");
-    issue.setAttribute("role", "alert");
-    issue.hidden = true;
-    row.append(
-      grip,
-      info,
-      exit,
-      bypassCell,
-      enabled.wrapper,
-      editButton,
-      issue,
     );
     const detail =
       p.match.kind === "source" ? sources.attach(p.match.sourceId) : null;
-    if (detail) {
-      detail.append(
-        button(
+    const remove = detail
+      ? button(
           "移除此规则",
           () => void action({ kind: "remove", id: p.id }),
           "danger quiet",
-        ),
-      );
-      row.append(detail);
-      editButton.setAttribute("aria-expanded", "false");
+        )
+      : null;
+    if (detail && remove) {
+      detail.append(remove);
+      entry.row.append(detail);
+      entry.editButton.setAttribute("aria-expanded", "false");
     }
     return {
-      row,
-      title,
-      description,
-      exit,
-      enabled,
-      bypass,
-      unavailable,
-      grip,
-      order,
-      editButton,
-      issue,
+      ...entry,
+      remove,
       sourceId: p.match.kind === "source" ? p.match.sourceId : null,
     };
   }
@@ -219,48 +196,37 @@ export function createRouting(
     value.policies.forEach((p, index) => {
       if (!rows.has(p.id)) rows.set(p.id, createRow(p));
       const entry = rows.get(p.id)!;
-      if (!reorder.active) entry.order.textContent = String(index + 1);
-      entry.title.textContent = p.name;
-      entry.description.textContent =
+      entry.update(
+        p,
         p.match.kind === "source"
           ? `站点规则 · ${sources.name(p.match.sourceId) ?? p.name}`
-          : `${p.match.domains.length} 个域名 · ${p.match.ipCidrs.length} 个 IP / 网段${p.match.domains[0] ? ` · ${p.match.domains[0].value}` : ""}`;
-      entry.enabled.input.checked = p.enabled;
-      entry.enabled.input.setAttribute("aria-label", `启用 ${p.name}`);
-      entry.bypass.input.checked = !!p.bypassTun;
-      entry.bypass.input.setAttribute("aria-label", `${p.name} 绕过 TUN`);
-      entry.bypass.wrapper.hidden = !canBypass(p);
-      entry.unavailable.hidden = canBypass(p);
-      entry.grip.setAttribute("aria-label", `拖动排序 ${p.name}`);
-      entry.editButton.setAttribute(
-        "aria-label",
-        `${p.match.kind === "custom" ? "编辑" : "详情"} ${p.name}`,
+          : `${p.match.domains.length} 个域名 · ${p.match.ipCidrs.length} 个 IP / 网段${p.match.domains[0] ? ` · ${p.match.domains[0].value}` : ""}`,
+        locked,
+        reorder.active ? null : index + 1,
+        failure?.target.kind === "policy" && failure.target.id === p.id
+          ? failure.message
+          : "",
       );
-      entry.issue.textContent = failure?.id === p.id ? failure.message : "";
-      entry.issue.hidden = !entry.issue.textContent;
-      for (const input of entry.exit.querySelectorAll<HTMLInputElement>(
-        "input",
-      )) {
-        input.checked = input.value === p.exit;
-        input.setAttribute(
-          "aria-label",
-          `${p.name} 的出口：${input.value === "proxy" ? "代理" : "直连"}`,
-        );
-      }
-      for (const b of entry.row.querySelectorAll<
-        HTMLButtonElement | HTMLInputElement | HTMLSelectElement
-      >("button,input,select"))
-        b.disabled = locked;
-      if (p.match.kind === "source") entry.editButton.disabled = false;
-      entry.row.classList.toggle("routing-disabled", !p.enabled);
+      if (entry.remove) entry.remove.disabled = locked;
       if (!reorder.active && list.children[index] !== entry.row)
         list.insertBefore(entry.row, list.children[index] ?? null);
     });
     sources.update();
-    if (focus?.isConnected && !focus.closest("[hidden]"))
+    if (
+      document.activeElement !== focus &&
+      focus?.isConnected &&
+      !focus.closest("[hidden]") &&
+      !(focus as HTMLButtonElement).disabled
+    )
       focus.focus({ preventScroll: true });
-    element("routing-empty").hidden = value.policies.length > 0;
-    element("routing-count").textContent = `${value.policies.length} 条`;
+    fallback.update(
+      value.defaultExit,
+      "未命中以上规则的流量",
+      locked,
+      value.policies.length + 1,
+      failure?.target.kind === "default" ? failure.message : "",
+    );
+    element("routing-count").textContent = `${value.policies.length + 1} 条`;
     element("routing-state").textContent =
       snapshot?.settings.profile.mode === "externalConfig"
         ? "原始配置模式 · 分流只读"
@@ -268,9 +234,6 @@ export function createRouting(
     for (const id of ["add-custom", "add-source"])
       element<HTMLButtonElement>(id).disabled =
         locked || value.policies.length >= 100;
-    const select = element<HTMLSelectElement>("routing-default");
-    select.value = value.defaultExit;
-    select.disabled = locked;
     element("undo-routing-remove").hidden = !removed;
     element<HTMLButtonElement>("undo-routing-remove").disabled = locked;
   }
@@ -295,11 +258,6 @@ export function createRouting(
   element("undo-routing-remove").onclick = () => {
     if (removed) void action({ kind: "restore", removed });
   };
-  element<HTMLSelectElement>("routing-default").onchange = (event) =>
-    void action({
-      kind: "default",
-      exit: (event.target as HTMLSelectElement).value as "proxy" | "direct",
-    });
   return {
     render(next: Snapshot) {
       snapshot = next;

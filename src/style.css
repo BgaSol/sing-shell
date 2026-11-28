@@ -493,19 +493,6 @@ main {
   max-width: 45ch;
   margin: auto;
 }
-.default-policy {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 2px;
-  border-bottom: 2px solid var(--line);
-}
-.default-policy select {
-  margin-left: auto;
-}
-.default-policy .hint {
-  margin: 0;
-}
 .tabs {
   display: flex;
   gap: 2px;
@@ -814,9 +801,6 @@ input[type="file"]::file-selector-button {
     padding-inline: 5px;
   }
   .sidebar-note {
-    display: none;
-  }
-  .default-policy .hint {
     display: none;
   }
   .setting-row {
