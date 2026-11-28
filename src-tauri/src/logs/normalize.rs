@@ -306,7 +306,9 @@ impl Normalizer {
         let mut cut = if all {
             text.len()
         } else {
-            text.len().saturating_sub(self.context.keep)
+            text.len()
+                .saturating_sub(self.context.keep)
+                .min(RECORD_BYTES)
         };
         while !text.is_char_boundary(cut) {
             cut -= 1;

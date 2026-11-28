@@ -1,4 +1,12 @@
-import type { Log, LogCursor, LogReadPage } from "./contracts";
+import type { Log, LogCursor, LogReadPage, Snapshot } from "./contracts";
+export function confirmedLogSession(s: Snapshot): string | null {
+  if (s.core.phase !== "running") return null;
+  return s.settings.profile.mode === "generated"
+    ? s.core.sessionId
+    : s.runtime.pid === null
+      ? null
+      : `raw-${s.runtime.pid}`;
+}
 export interface LogState {
   items: Log[];
   streamId: string | null;

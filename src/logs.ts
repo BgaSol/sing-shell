@@ -1,6 +1,6 @@
 import { core, type Snapshot, type Log, type LogColor } from "./api";
 import { element, el, button } from "./dom";
-import { LogReader, type LogState } from "./log-model";
+import { confirmedLogSession, LogReader, type LogState } from "./log-model";
 const colors = new Set<LogColor>([
   "muted",
   "red",
@@ -176,7 +176,7 @@ export function createLogs() {
     },
     render(s: Snapshot) {
       const nextMode = s.settings.profile.mode;
-      const id = s.core.phase === "running" ? s.core.sessionId : null;
+      const id = confirmedLogSession(s);
       const changed =
         (mode !== null && mode !== nextMode) || (id !== null && id !== session);
       mode = nextMode;

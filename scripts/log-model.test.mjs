@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LogReader } from "../src/log-model.ts";
+import { confirmedLogSession, LogReader } from "../src/log-model.ts";
 const log = (sequence) => ({
   sequence,
   receivedAt: 0,
@@ -167,4 +167,24 @@ test("error recovery and explicit pause do not create a polling queue", async ()
   await settle();
   assert.equal(reader.state.error, false);
   assert.equal(calls, 2);
+});
+test("only confirmed sessions reset reading, including raw-config processes", () => {
+  const snapshot = {
+    settings: { profile: { mode: "generated" } },
+    core: { phase: "running", sessionId: "tun-1" },
+    runtime: { pid: 123 },
+  };
+  assert.equal(confirmedLogSession(snapshot), "tun-1");
+  snapshot.core.phase = "starting";
+  assert.equal(confirmedLogSession(snapshot), null);
+  snapshot.settings.profile.mode = "externalConfig";
+  snapshot.core.sessionId = null;
+  snapshot.core.phase = "running";
+  assert.equal(confirmedLogSession(snapshot), "raw-123");
+  snapshot.runtime.pid = 456;
+  assert.equal(confirmedLogSession(snapshot), "raw-456");
+  snapshot.runtime.pid = null;
+  assert.equal(confirmedLogSession(snapshot), null);
+  snapshot.core.phase = "failed";
+  assert.equal(confirmedLogSession(snapshot), null);
 });

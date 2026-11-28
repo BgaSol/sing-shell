@@ -11,6 +11,8 @@ use normalize::{Context, Normalizer};
 pub const RECORD_BYTES: usize = 8192;
 pub const RECORDS: usize = 1000;
 pub const PAGE_BYTES: usize = 256 * 1024;
+// Leave room for the public stream identifier and its JSON wrapper.
+const PAGE_CONTENT_BYTES: usize = PAGE_BYTES - 256;
 pub const PARTS: usize = 64;
 pub fn now() -> u64 {
     SystemTime::now()
@@ -178,7 +180,8 @@ impl Buffer {
             page.more = true;
             page.gap |= previous > 0 && log.sequence > previous.saturating_add(1);
             // Reserve the larger boolean spelling, including the complete page envelope.
-            if serde_json::to_vec(&page).map_err(|e| e.to_string())?.len() + 2 > PAGE_BYTES {
+            if serde_json::to_vec(&page).map_err(|e| e.to_string())?.len() + 2 > PAGE_CONTENT_BYTES
+            {
                 page.items.pop();
                 page.next = previous;
                 if page.items.is_empty() {
@@ -199,7 +202,8 @@ impl Buffer {
         for log in self.entries.iter().rev().take(100) {
             page.items.insert(0, log.clone());
             page.next = page.until;
-            if serde_json::to_vec(&page).map_err(|e| e.to_string())?.len() + 2 > PAGE_BYTES {
+            if serde_json::to_vec(&page).map_err(|e| e.to_string())?.len() + 2 > PAGE_CONTENT_BYTES
+            {
                 page.items.remove(0);
                 break;
             }
@@ -398,5 +402,28 @@ mod tests {
         page.items.push(page.items[0].clone());
         assert!(history.merge(&page).is_err());
         assert!(history.is_empty());
+    }
+    #[test]
+    fn long_plain_lines_do_not_emit_tiny_intermediate_records() {
+        let logs = Logs::default();
+        logs.push("core", "x".repeat(20000));
+        assert_eq!(
+            logs.snapshot()
+                .iter()
+                .map(|l| l.text().len())
+                .collect::<Vec<_>>(),
+            vec![8192, 8192, 3616]
+        );
+        let read = ReadPage {
+            stream_id: "worker-18446744073709551615".into(),
+            page: logs
+                .page(Query {
+                    after: 0,
+                    until: None,
+                    limit: 100,
+                })
+                .unwrap(),
+        };
+        assert!(serde_json::to_vec(&read).unwrap().len() <= PAGE_BYTES);
     }
 }
