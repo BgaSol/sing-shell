@@ -31,18 +31,18 @@ export function exitControl(
 }
 
 export function routingSwitch(
-  text: string,
+  text: string | null,
   label: string,
   change: (checked: boolean) => void,
 ) {
   const wrapper = el("label", "routing-switch"),
-    input = el("input"),
-    caption = el("span", "", text);
+    input = el("input");
   input.type = "checkbox";
   input.setAttribute("aria-label", label);
   input.onchange = () => change(input.checked);
   const control = el("span", "switch");
   control.append(input, el("span"));
-  wrapper.append(caption, control);
-  return { wrapper, input, caption };
+  if (text !== null) wrapper.append(el("span", "", text));
+  wrapper.append(control);
+  return { wrapper, input };
 }

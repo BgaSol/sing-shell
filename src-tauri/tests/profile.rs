@@ -423,7 +423,19 @@ fn official_core_routes_domains_cidrs_sites_and_default_to_expected_exit() {
     run(&client, "client.json", &config);
     request("unmatched.test", b'D');
     client.stop().unwrap();
-    profile.routing.policies.swap(0, 3);
+    let order_store = sing_shell::settings::SettingsStore::open(root.join("reorder")).unwrap();
+    order_store.routing(0, profile.routing.clone()).unwrap();
+    let (reordered, _) = order_store
+        .change_routing(
+            1,
+            profile::change::Change::Reorder {
+                id: "example".into(),
+                before_id: Some("www".into()),
+            },
+        )
+        .unwrap();
+    profile.routing = reordered.profile.routing;
+    drop(order_store);
     let reversed_path = profile::config::build_check(&profile, &root, "1.14.4")
         .unwrap()
         .path;

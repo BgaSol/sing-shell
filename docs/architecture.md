@@ -35,6 +35,8 @@ random.rs 复用 Rustls/Ring 的安全随机源，统一生成 24 字节、48 �
 
 分流使用 profile/change.rs 的有限操作，在 SettingsStore 写锁内构造完整候选并原子保存，与来源偏好一起提交；没有页面整表草稿。模态表单一次提交，开关/出口/顺序自动保存；连接入口等待本前端在途网络设置写入。SessionService 的运行指纹是待应用的唯一依据，后台来源版本更新仍独立于 routingRevision。
 
+排序使用 `reorder(id, beforeId)` 一次定位，行内绕过使用 `bypass(id, enabled)`，复用完整候选校验与修订比较，不接收整表预览。routing-model.ts 的 RoutingEdits 管理确认快照、一个在途写入及未知结果的读取恢复；成功回执与后续刷新分别处理。routing.ts 持有稳定行 DOM 和最近删除回执；routing-reorder.ts 仅处理指针/键盘预览、插入位置、滚动和取消，通过回调提交一次最终位置，不访问 IPC 或复制设置。导航和连接入口取消未提交交互，已提交保存继续等待回执。
+
 更新开关分别合并写入，下载网络以已有 network.revision 独立校对，同时递增 preferencesRevision 唤醒配置读取。IPv4 连接选项继续独立 connectionRevision。导入采用单预览槽与 Import 门禁，取消、迟到结果和新弹窗相互隔离，预览携带节点修订。
 
 Modal 管理唯一编辑会话与提交回调，不承载表单 DSL。退出先冻结包含顶部栏在内的状态操作，等待保存，再处理当前编辑；保留 documentId/requestId 预检和 Admission 关闭/等待/释放顺序。收起不丢弃内容，自绘关闭按钮仍触发原生 CloseRequested。

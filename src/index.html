@@ -137,7 +137,11 @@
               <span class="hint">按顺序匹配，命中第一条后执行</span
               ><span id="routing-state" role="status"></span>
             </div>
-            <div id="policy-list" class="list"></div>
+            <div class="routing-columns" aria-hidden="true">
+              <span></span><span>规则</span><span>连接方式</span
+              ><span>绕过 TUN</span><span>启用</span><span></span>
+            </div>
+            <div id="policy-list" class="list" aria-label="有序分流规则"></div>
             <p id="routing-empty" class="empty" hidden>
               添加域名、IP 或站点规则，设置流量去向。
             </p>

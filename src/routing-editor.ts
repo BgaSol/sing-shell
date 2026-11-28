@@ -10,6 +10,7 @@ export function editRoutingPolicy(
   valid: () => boolean,
   commit: (policy: Policy) => Promise<void>,
   remove?: () => Promise<void>,
+  enableBypass = false,
 ) {
   const initial: Policy = policy
     ? structuredClone(policy)
@@ -71,14 +72,10 @@ export function editRoutingPolicy(
   modal.content.append(nameLabel);
   const bypass = routingSwitch("绕过 TUN", "绕过 TUN", (checked) => {
     initial.bypassTun = checked;
+    bypass.input.removeAttribute("aria-invalid");
     update();
   });
   bypass.input.checked = !!initial.bypassTun;
-  const help = el(
-    "p",
-    "hint",
-    "连接时解析域名，重连后刷新；共享 IP 的其他服务也可能一起绕过。",
-  );
   {
     const exitLabel = el("div", "routing-field");
     exitLabel.append(
@@ -89,7 +86,7 @@ export function editRoutingPolicy(
         update();
       }),
     );
-    modal.content.append(exitLabel, bypass.wrapper, help);
+    modal.content.append(exitLabel, bypass.wrapper);
   }
   const complete = button(
     policy ? "保存" : "添加规则",
@@ -98,7 +95,6 @@ export function editRoutingPolicy(
   );
   function update() {
     bypass.wrapper.hidden = initial.exit !== "direct";
-    help.hidden = initial.exit !== "direct";
     domains.forEach((d, index) => {
       const conflict =
         !!initial.bypassTun &&
@@ -236,7 +232,9 @@ export function editRoutingPolicy(
               ? ip
               : issue.field === "domain"
                 ? domain?.input
-                : null;
+                : issue.field === "bypass"
+                  ? bypass.input
+                  : null;
         if (field) {
           field.setAttribute("aria-invalid", "true");
           field.focus();
@@ -281,5 +279,10 @@ export function editRoutingPolicy(
   };
   update();
   original = JSON.stringify(value());
-  name.focus();
+  if (enableBypass) {
+    initial.bypassTun = true;
+    bypass.input.checked = true;
+    update();
+    (domains[bypassDomains(value())[0]]?.kind ?? bypass.input).focus();
+  } else name.focus();
 }

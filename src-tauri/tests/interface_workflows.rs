@@ -142,6 +142,202 @@ fn custom_save_normalizes_once_and_proxy_clears_bypass() {
         .is_err());
     assert_eq!(s.snapshot().routing_revision, before);
 }
+
+#[test]
+fn reorder_moves_by_anchor_once_preserving_policies_and_source_preferences() {
+    let c = Store::new();
+    let s = c.store.as_ref().unwrap();
+    s.change_routing(0, Change::Add { policy: custom() })
+        .unwrap();
+    let baseline = s.snapshot();
+    let change: Change = serde_json::from_value(serde_json::json!({
+        "kind":"reorder", "id":"cn-domain", "beforeId":null
+    }))
+    .unwrap();
+    let (saved, _) = s.change_routing(1, change).unwrap();
+    assert_eq!(saved.routing_revision, 2);
+    assert_eq!(
+        saved
+            .profile
+            .routing
+            .policies
+            .iter()
+            .map(|p| p.id.as_str())
+            .collect::<Vec<_>>(),
+        ["cn-ip", "test-rule", "cn-domain"]
+    );
+    assert_eq!(
+        serde_json::to_value(&saved.rule_preferences).unwrap(),
+        serde_json::to_value(&baseline.rule_preferences).unwrap()
+    );
+    for p in &baseline.profile.routing.policies {
+        assert_eq!(
+            saved
+                .profile
+                .routing
+                .policies
+                .iter()
+                .find(|v| v.id == p.id)
+                .unwrap(),
+            p
+        );
+    }
+    let (saved, _) = s
+        .change_routing(
+            2,
+            Change::Reorder {
+                id: "cn-domain".into(),
+                before_id: Some("cn-ip".into()),
+            },
+        )
+        .unwrap();
+    assert_eq!(saved.profile.routing, baseline.profile.routing);
+    let before = std::fs::read(c.root.join("settings.json")).unwrap();
+    for (id, before_id) in [
+        ("missing", None),
+        ("cn-ip", Some("missing")),
+        ("cn-ip", Some("cn-ip")),
+    ] {
+        assert!(s
+            .change_routing(
+                3,
+                Change::Reorder {
+                    id: id.into(),
+                    before_id: before_id.map(Into::into)
+                }
+            )
+            .is_err());
+        assert_eq!(std::fs::read(c.root.join("settings.json")).unwrap(), before);
+        assert_eq!(s.snapshot().routing_revision, 3);
+    }
+    assert!(s
+        .change_routing(
+            2,
+            Change::Reorder {
+                id: "cn-ip".into(),
+                before_id: None
+            }
+        )
+        .is_err());
+    assert_eq!(std::fs::read(c.root.join("settings.json")).unwrap(), before);
+}
+
+#[test]
+fn bypass_is_a_validated_field_write_and_never_rewrites_match_conditions() {
+    use sing_shell::profile::routing::Domain;
+    let c = Store::new();
+    let s = c.store.as_ref().unwrap();
+    let mut p = custom();
+    p.r#match = Match::Custom {
+        domains: vec![Domain {
+            value: "example.com".into(),
+            include_subdomains: true,
+        }],
+        ip_cidrs: vec![],
+    };
+    s.change_routing(0, Change::Add { policy: p }).unwrap();
+    let before = std::fs::read(c.root.join("settings.json")).unwrap();
+    let issue = s
+        .change_routing(
+            1,
+            Change::Bypass {
+                id: "test-rule".into(),
+                enabled: true,
+            },
+        )
+        .err()
+        .unwrap();
+    assert_eq!(issue.policy_id.as_deref(), Some("test-rule"));
+    assert_eq!(issue.field.as_deref(), Some("domain"));
+    assert_eq!(issue.index, Some(0));
+    assert_eq!(std::fs::read(c.root.join("settings.json")).unwrap(), before);
+    let mut p = s
+        .snapshot()
+        .profile
+        .routing
+        .policies
+        .last()
+        .unwrap()
+        .clone();
+    if let Match::Custom { domains, .. } = &mut p.r#match {
+        domains[0].include_subdomains = false;
+    }
+    s.change_routing(1, Change::Edit { policy: p }).unwrap();
+    let baseline = s.snapshot();
+    let (saved, _) = s
+        .change_routing(
+            2,
+            Change::Bypass {
+                id: "test-rule".into(),
+                enabled: true,
+            },
+        )
+        .unwrap();
+    let mut expected = baseline.profile.routing.clone();
+    expected.policies.last_mut().unwrap().bypass_tun = true;
+    assert_eq!(saved.profile.routing, expected);
+    let (saved, _) = s
+        .change_routing(
+            3,
+            Change::Enabled {
+                id: "test-rule".into(),
+                enabled: false,
+            },
+        )
+        .unwrap();
+    assert!(saved.profile.routing.policies.last().unwrap().bypass_tun);
+    assert!(
+        sing_shell::profile::bypass::Targets::collect(&saved.profile.routing)
+            .unwrap()
+            .domains
+            .is_empty()
+    );
+    let (saved, _) = s
+        .change_routing(
+            4,
+            Change::Exit {
+                id: "test-rule".into(),
+                exit: Action::Proxy,
+            },
+        )
+        .unwrap();
+    assert!(!saved.profile.routing.policies.last().unwrap().bypass_tun);
+    for id in ["test-rule", "cn-ip", "missing"] {
+        assert!(s
+            .change_routing(
+                5,
+                Change::Bypass {
+                    id: id.into(),
+                    enabled: true
+                }
+            )
+            .is_err());
+    }
+    assert_eq!(s.snapshot().routing_revision, 5);
+}
+
+#[test]
+fn failed_reorder_disk_write_does_not_publish_the_candidate() {
+    let c = Store::new();
+    let s = c.store.as_ref().unwrap();
+    s.change_routing(0, Change::Add { policy: custom() })
+        .unwrap();
+    let baseline = s.snapshot();
+    std::fs::rename(c.root.join("settings.json"), c.root.join("original.json")).unwrap();
+    std::fs::create_dir(c.root.join("settings.json")).unwrap();
+    assert!(s
+        .change_routing(
+            1,
+            Change::Reorder {
+                id: "cn-domain".into(),
+                before_id: None
+            }
+        )
+        .is_err());
+    assert_eq!(s.snapshot().routing_revision, baseline.routing_revision);
+    assert_eq!(s.snapshot().profile.routing, baseline.profile.routing);
+    assert!(c.root.join("original.json").is_file());
+}
 #[test]
 fn independent_update_toggles_do_not_overwrite_an_open_network_editor() {
     let c = Store::new();

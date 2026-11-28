@@ -77,6 +77,7 @@ async function navigate(target: string) {
   )
     return;
   if (!(await modal.mayLeave())) return;
+  routing.cancelInteraction();
   page = target;
   for (const name of ["nodes", "routing", "activity", "settings"]) {
     element(`${name}-panel`).hidden = name !== target;

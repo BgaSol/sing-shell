@@ -13,15 +13,41 @@ pub struct Removed {
 #[derive(Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Change {
-    Add { policy: Policy },
-    Edit { policy: Policy },
-    AddSources { ids: Vec<String> },
-    Exit { id: String, exit: Action },
-    Enabled { id: String, enabled: bool },
-    Move { id: String, direction: i8 },
-    Default { exit: Action },
-    Remove { id: String },
-    Restore { removed: Removed },
+    Add {
+        policy: Policy,
+    },
+    Edit {
+        policy: Policy,
+    },
+    AddSources {
+        ids: Vec<String>,
+    },
+    Exit {
+        id: String,
+        exit: Action,
+    },
+    Enabled {
+        id: String,
+        enabled: bool,
+    },
+    Reorder {
+        id: String,
+        #[serde(rename = "beforeId")]
+        before_id: Option<String>,
+    },
+    Bypass {
+        id: String,
+        enabled: bool,
+    },
+    Default {
+        exit: Action,
+    },
+    Remove {
+        id: String,
+    },
+    Restore {
+        removed: Removed,
+    },
 }
 
 impl Change {
@@ -108,19 +134,37 @@ impl Change {
                     .ok_or("规则已移除")?
                     .enabled = enabled
             }
-            Self::Move { id, direction } => {
-                if ![-1, 1].contains(&direction) {
-                    return Err("无效的移动方向".into());
-                }
+            Self::Reorder { id, before_id } => {
                 let index = policies
                     .iter()
                     .position(|p| p.id == id)
                     .ok_or("规则已移除")?;
-                let target = index as isize + direction as isize;
-                if target < 0 || target >= policies.len() as isize {
-                    return Err("规则已位于边界".into());
+                if let Some(before) = &before_id {
+                    if before == &id || !policies.iter().any(|p| &p.id == before) {
+                        return Err("排序目标无效或已移除，请核对列表后重试".into());
+                    }
                 }
-                policies.swap(index, target as usize);
+                let policy = policies.remove(index);
+                let target = before_id
+                    .and_then(|before| policies.iter().position(|p| p.id == before))
+                    .unwrap_or(policies.len());
+                policies.insert(target, policy);
+            }
+            Self::Bypass { id, enabled } => {
+                let policy = policies
+                    .iter_mut()
+                    .find(|p| p.id == id)
+                    .ok_or("规则已移除")?;
+                if policy.exit != Action::Direct || !matches!(policy.r#match, Match::Custom { .. })
+                {
+                    return Err(super::routing::Issue {
+                        message: "绕过 TUN 仅支持自定义直连规则".into(),
+                        policy_id: Some(id),
+                        field: Some("bypass".into()),
+                        index: None,
+                    });
+                }
+                policy.bypass_tun = enabled;
             }
             Self::Default { exit } => s.profile.routing.default_exit = exit,
             Self::Remove { id } => {
