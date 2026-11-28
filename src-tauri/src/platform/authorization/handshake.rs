@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
-const VERSION: u32 = 6;
+const VERSION: u32 = 7;
 const LIMIT: usize = 1024;
 pub const ACTIVATION: Duration = Duration::from_secs(15);
 
@@ -226,7 +226,7 @@ mod tests {
             write(
                 &mut b,
                 &Frame::Ready {
-                    version: 1,
+                    version: VERSION - 1,
                     nonce: "a".repeat(48),
                 },
             )

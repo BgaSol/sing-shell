@@ -106,13 +106,6 @@ impl SessionService {
     pub fn runtime_snapshot(&self) -> runtime::RuntimeSnapshot {
         self.snapshot().runtime
     }
-    pub fn logs(&self) -> Vec<crate::logs::Log> {
-        if self.store.snapshot().profile.mode == crate::profile::Mode::Generated {
-            self.tunnel.snapshot().logs
-        } else {
-            self.runtime.logs.snapshot()
-        }
-    }
     pub fn snapshot_for(&self, settings: &settings::Settings) -> Snapshot {
         let generated = settings.profile.mode == crate::profile::Mode::Generated;
         let tunnel = self.tunnel.status();
@@ -710,20 +703,41 @@ impl SessionService {
         }
         self.tunnel.activity(query)
     }
-    pub fn read_logs(&self, after: u64, limit: usize) -> Result<Vec<crate::logs::Log>, String> {
-        if limit == 0 || limit > 100 {
-            return Err("日志分页超限".into());
-        }
-        if self.store.snapshot().profile.mode == crate::profile::Mode::Generated {
-            let logs = self.tunnel.logs(after, limit)?;
-            if logs.is_empty() && !self.tunnel.occupied() {
-                Ok(self.runtime.logs.page(after, limit))
-            } else {
-                Ok(logs)
-            }
+    pub fn read_logs(
+        &self,
+        cursor: Option<crate::logs::Cursor>,
+        until: Option<u64>,
+        limit: usize,
+    ) -> Result<crate::logs::ReadPage, String> {
+        let mode = self.store.snapshot().profile.mode;
+        let worker = if mode == crate::profile::Mode::Generated {
+            self.tunnel.log_stream()
         } else {
-            Ok(self.runtime.logs.page(after, limit))
+            None
+        };
+        let stream_id = worker.clone().unwrap_or_else(|| "local".into());
+        let same = cursor.as_ref().is_some_and(|c| c.stream_id == stream_id);
+        let query = crate::logs::Query {
+            after: if same {
+                cursor.as_ref().unwrap().sequence
+            } else {
+                0
+            },
+            until: if same { until } else { None },
+            limit,
+        };
+        query.validate()?;
+        let page = if worker.is_some() {
+            self.tunnel.logs(query)?
+        } else {
+            self.runtime.logs.page(query)?
+        };
+        if self.store.snapshot().profile.mode != mode
+            || (worker.is_some() && self.tunnel.log_stream() != worker)
+        {
+            return Err("日志来源已改变，请重新读取".into());
         }
+        Ok(crate::logs::ReadPage { stream_id, page })
     }
     fn start_process(&self, op: &Operation) -> Result<(), String> {
         if self.runtime.snapshot().pid.is_some() {

@@ -4,9 +4,9 @@ import {
   type Connection,
   type ActivitySummary,
   type SessionEvent,
-  type Log,
 } from "./api";
 import { element, el, button, empty, bytes } from "./dom";
+import { createLogs } from "./logs";
 export function createActivity(error: (e: unknown) => void) {
   let visible = false,
     inflight = false,
@@ -16,20 +16,13 @@ export function createActivity(error: (e: unknown) => void) {
     next: number | null = null,
     state: "all" | "active" | "ended" = "all",
     search = "",
-    logCursor = 0,
     eventCursor = 0;
   const rows = new Map<string, HTMLDetailsElement>();
-  const logs: Log[] = [],
-    events: SessionEvent[] = [];
+  const events: SessionEvent[] = [];
+  const logs = createLogs();
   const list = element("connection-list");
   const raw = element<HTMLDetailsElement>("raw-logs");
   let logsVisible = false;
-  const latestLogs = button("回到最新", () => {
-    element<HTMLInputElement>("follow").checked = true;
-    void refresh();
-  });
-  latestLogs.hidden = true;
-  element("activity-logs-view").querySelector(".toolbar")!.append(latestLogs);
   const latest = button("返回最新", () => {
     after = null;
     void refresh();
@@ -122,6 +115,7 @@ export function createActivity(error: (e: unknown) => void) {
     return row;
   }
   async function refresh() {
+    logs.refresh();
     if (!visible || document.hidden || inflight) return;
     inflight = true;
     const token = generation,
@@ -167,7 +161,9 @@ export function createActivity(error: (e: unknown) => void) {
       }
       if (logsVisible) {
         const incoming = await core.events(eventCursor);
-        if (token !== generation) return;
+        if (token !== generation || !visible || document.hidden || !logsVisible)
+          return;
+        element("event-state").textContent = "";
         for (const event of incoming) {
           eventCursor = Math.max(eventCursor, event.sequence);
           events.push(event);
@@ -186,38 +182,11 @@ export function createActivity(error: (e: unknown) => void) {
           eventList.append(row);
         }
         if (!events.length) eventList.append(el("p", "hint", "尚无会话事件。"));
-        if (logsVisible) {
-          const incoming = await core.logs(logCursor);
-          if (token !== generation) return;
-          for (const log of incoming) {
-            if (log.sequence > logCursor) {
-              logs.push(log);
-              logCursor = log.sequence;
-            }
-          }
-          logs.splice(0, Math.max(0, logs.length - 1000));
-          const output = element("logs"),
-            position = output.scrollTop;
-          if (
-            element<HTMLInputElement>("follow").checked ||
-            output.textContent === "暂无日志"
-          )
-            output.textContent =
-              logs
-                .map(
-                  (l) =>
-                    `${new Date(l.receivedAt).toLocaleTimeString()} [${l.source}] ${l.message}`,
-                )
-                .join("\n") || "暂无日志";
-          output.scrollTop = element<HTMLInputElement>("follow").checked
-            ? output.scrollHeight
-            : position;
-          latestLogs.hidden = element<HTMLInputElement>("follow").checked;
-        }
       }
     } catch (e) {
       if (token === generation)
-        element("activity-state").textContent = String(e);
+        element(logsVisible ? "event-state" : "activity-state").textContent =
+          String(e);
     } finally {
       inflight = false;
     }
@@ -243,6 +212,7 @@ export function createActivity(error: (e: unknown) => void) {
   const openLogs = () => {
     generation++;
     logsVisible = true;
+    logs.setActive(visible);
     element("activity-connections-view").hidden = true;
     element("activity-logs-view").hidden = false;
     element("activity-connections").setAttribute("aria-pressed", "false");
@@ -253,23 +223,21 @@ export function createActivity(error: (e: unknown) => void) {
   };
   element("show-logs").onclick = openLogs;
   element("activity-connections").onclick = () => {
+    generation++;
     logsVisible = false;
+    logs.setActive(false);
     element("activity-connections-view").hidden = false;
     element("activity-logs-view").hidden = true;
     element("activity-connections").setAttribute("aria-pressed", "true");
     element("show-logs").setAttribute("aria-pressed", "false");
     void refresh();
   };
-  element("logs").addEventListener("scroll", () => {
-    const output = element("logs");
-    if (output.scrollHeight - output.scrollTop - output.clientHeight > 20)
-      element<HTMLInputElement>("follow").checked = false;
-  });
   raw.ontoggle = () => {
     if (raw.open) void refresh();
   };
   return {
     render(s: Snapshot) {
+      logs.render(s);
       element("activity-bypass").hidden = !s.core.runningBypass;
       const id = s.core.sessionId ?? s.core.activity?.sessionId ?? null;
       if (id !== sessionId) {
@@ -278,8 +246,6 @@ export function createActivity(error: (e: unknown) => void) {
         after = null;
         rows.clear();
         list.replaceChildren();
-        logs.length = 0;
-        logCursor = 0;
       }
     },
     setVisible(value: boolean) {
@@ -287,6 +253,7 @@ export function createActivity(error: (e: unknown) => void) {
         visible = value;
         generation++;
       }
+      logs.setActive(visible && logsVisible);
       if (visible) void refresh();
     },
     refresh,

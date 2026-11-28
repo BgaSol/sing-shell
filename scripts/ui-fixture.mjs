@@ -6,6 +6,7 @@ const appVersion = JSON.parse(
 ).version;
 function bootstrap(appVersion) {
   window.__SING_SHELL_FIXTURE__ = true;
+  const logStarted = Date.now();
   const clone = (value) => structuredClone(value);
   const scenario = new URLSearchParams(location.search).get("routingScenario");
   const callbacks = new Map();
@@ -631,17 +632,55 @@ function bootstrap(appVersion) {
           };
         case "read_events":
           return clone(events.filter((e) => e.sequence > args.after));
-        case "read_logs":
-          return args.after
-            ? []
-            : [
+        case "read_logs": {
+          const scenario = new URLSearchParams(location.search).get(
+            "logScenario",
+          );
+          const until =
+            args.until ??
+            (scenario === "live"
+              ? Math.floor((Date.now() - logStarted) / 500) + 1000
+              : 1000);
+          const after =
+            args.cursor?.streamId === "fixture-logs" ? args.cursor.sequence : 0;
+          const first = Math.max(after + 1, until - 999);
+          const end = Math.min(until, first + 99);
+          const items = [];
+          for (let sequence = first; sequence <= end; sequence++)
+            items.push({
+              sequence,
+              receivedAt: Date.now(),
+              source: "stderr",
+              parts: [
                 {
-                  sequence: 1,
-                  receivedAt: Date.now(),
-                  source: "fixture",
-                  message: "浏览器测试日志 <script> 只作为文本显示",
+                  text: sequence % 7 === 0 ? "ERROR" : "INFO",
+                  color: sequence % 7 === 0 ? "red" : "cyan",
                 },
-              ];
+                { text: "[22187] [", color: null },
+                {
+                  text: String(2727696528 + sequence),
+                  color: ["green", "blue", "purple", "yellow"][sequence % 4],
+                },
+                {
+                  text: " 0ms] inbound/tun[tun-in]: 中文👩‍💻 example.com:443 <script> 只作为文本显示",
+                  color: null,
+                },
+              ],
+            });
+          if (scenario === "error") throw Error("fixture read error");
+          if (scenario === "delay")
+            await new Promise((resolve) => setTimeout(resolve, 600));
+          return {
+            streamId: "fixture-logs",
+            page: {
+              items,
+              until,
+              next: items.at(-1)?.sequence ?? after,
+              more: end < until,
+              gap: after > 0 && first > after + 1,
+            },
+          };
+        }
         default:
           throw Error(`浏览器夹具未实现：${command}`);
       }

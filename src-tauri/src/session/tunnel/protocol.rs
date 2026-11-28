@@ -1,6 +1,6 @@
 use super::ConnectionInput;
 use crate::{
-    logs::Log,
+    logs::{Page as LogPage, Query as LogQuery},
     platform::{authorization, network},
     runtime::RuntimeSnapshot,
 };
@@ -32,8 +32,7 @@ pub(super) enum Request {
         query: crate::activity::Query,
     },
     Logs {
-        after: u64,
-        limit: usize,
+        query: LogQuery,
     },
     Stop,
     Quit,
@@ -45,7 +44,8 @@ pub struct Snapshot {
     pub network: network::Observation,
     pub phase: Phase,
     pub error: Option<String>,
-    pub logs: Vec<Log>,
+    pub log_page: Option<LogPage>,
+    pub log_error: Option<String>,
     pub failure: Option<Failure>,
     pub authorization_stage: Option<authorization::Stage>,
     pub session_id: Option<String>,
@@ -108,7 +108,8 @@ impl Default for Snapshot {
             network: Default::default(),
             phase: Phase::Stopped,
             error: None,
-            logs: vec![],
+            log_page: None,
+            log_error: None,
             failure: None,
             authorization_stage: None,
             session_id: None,

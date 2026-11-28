@@ -10,7 +10,8 @@ import type {
   RulePreference,
   ActivityQuery,
   ActivityPage,
-  Log,
+  LogCursor,
+  LogReadPage,
   SessionEvent,
   UpdateSnapshot,
   ConnectionOptions,
@@ -42,8 +43,8 @@ export const core = {
   reset: () => invoke<string>("settings_reset"),
   activity: (query: ActivityQuery) =>
     invoke<ActivityPage>("activity_snapshot", { query }),
-  logs: (after: number, limit = 100) =>
-    invoke<Log[]>("read_logs", { after, limit }),
+  logs: (cursor: LogCursor | null, until: number | null = null, limit = 100) =>
+    invoke<LogReadPage>("read_logs", { cursor, until, limit }),
   events: (after: number, limit = 100) =>
     invoke<SessionEvent[]>("read_events", { after, limit }),
   action: (action: "start" | "stop" | "check" | "apply") =>

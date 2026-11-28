@@ -202,17 +202,19 @@
             </div>
             <div id="activity-logs-view" hidden>
               <div class="toolbar">
-                <span class="hint">仅保留本机最近 1,000 条</span
+                <span class="hint">仅本机 · 最多 1,000 条</span
                 ><label
                   ><input id="follow" type="checkbox" checked /> 跟随最新</label
                 >
               </div>
+              <p id="log-state" class="hint" role="status"></p>
               <details id="raw-logs" open>
                 <summary hidden>诊断日志</summary>
                 <pre id="logs" tabindex="0" aria-label="原始日志">暂无日志</pre>
               </details>
               <details class="events">
                 <summary>会话事件</summary>
+                <p id="event-state" class="hint" role="status"></p>
                 <div id="event-list"></div>
               </details>
             </div>

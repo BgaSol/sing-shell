@@ -100,14 +100,14 @@ fn imports_persists_runs_and_releases_the_listener() {
             .unwrap()
             .logs
             .iter()
-            .any(|log| log.message == "fixture stderr")
+            .any(|log| log.text() == "fixture stderr")
     });
     assert!(core
         .snapshot()
         .unwrap()
         .logs
         .iter()
-        .all(|log| log.message.len() <= 8192));
+        .all(|log| log.text().len() <= 8192));
     core.stop().unwrap();
     assert_eq!(core.snapshot().unwrap().status, "stopped");
     let _listener = TcpListener::bind(("127.0.0.1", port)).unwrap();
@@ -153,7 +153,7 @@ fn failed_import_preserves_previous_configuration_and_changed_configs_are_rechec
         .unwrap()
         .logs
         .iter()
-        .any(|log| log.message.contains("invalid configuration")));
+        .any(|log| log.text().contains("invalid configuration")));
 }
 
 #[test]
@@ -304,4 +304,59 @@ fn unknown_settings_schema_is_preserved() {
         fs::read_to_string(directory.0.join("settings.json")).unwrap(),
         original
     );
+}
+
+#[test]
+fn colored_process_logs_are_normalized_before_paging_and_capture_stays_raw() {
+    use sing_shell::logs::{Color, Cursor};
+    let directory = Directory::new();
+    let core = Core::open(directory.0.join("data")).unwrap();
+    core.select_core(fixture()).unwrap();
+    core.runtime.logs.redact(vec!["demo-token".into()]);
+    let config = directory.config(serde_json::json!({"coloredLogs": true}));
+    core.import_config(&config).unwrap();
+    core.start().unwrap();
+    wait(|| {
+        core.runtime
+            .logs
+            .snapshot()
+            .iter()
+            .any(|l| l.text().contains("[已隐藏]"))
+    });
+    let logs = core.runtime.logs.snapshot();
+    let colored = logs.iter().find(|l| l.text().contains("[已隐藏]")).unwrap();
+    assert_eq!(colored.text(), "INFO 中文👩‍💻 [已隐藏]");
+    assert_eq!(colored.parts[0].color, Some(Color::Cyan));
+    assert!(logs
+        .iter()
+        .all(|l| !l.text().contains('\u{fffd}') && !l.text().contains('\u{1b}')));
+    let page = core
+        .session
+        .read_logs(
+            Some(Cursor {
+                stream_id: "old-worker".into(),
+                sequence: 99999,
+            }),
+            None,
+            100,
+        )
+        .unwrap();
+    assert_eq!(page.stream_id, "local");
+    assert!(!page.page.items.is_empty());
+    core.stop().unwrap();
+    let captured = core
+        .runtime
+        .format_config(
+            fixture(),
+            &config,
+            &std::sync::atomic::AtomicBool::new(false),
+        )
+        .unwrap();
+    assert_eq!(captured.trim(), r#"{"literal":"\u001b[31m","text":"中文"}"#);
+    assert!(!core
+        .runtime
+        .logs
+        .snapshot()
+        .iter()
+        .any(|l| l.text().contains("literal")));
 }

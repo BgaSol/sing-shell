@@ -946,3 +946,42 @@ input[type="file"]::file-selector-button {
     --focus: Highlight;
   }
 }
+/* Log colors are a finite, readable palette on the existing input surface. */
+#logs {
+  max-height: none;
+  height: clamp(220px, calc(100dvh - 255px), 680px);
+}
+#log-state {
+  min-height: 20px;
+  margin: 3px 0;
+}
+.log-latest {
+  margin-left: auto;
+}
+.log-prefix,
+.log-muted {
+  color: var(--muted);
+}
+.log-red {
+  color: var(--error);
+}
+.log-green {
+  color: var(--green);
+}
+.log-blue {
+  color: #3158a6;
+}
+.log-cyan {
+  color: #086b75;
+}
+.log-purple {
+  color: var(--focus);
+}
+.log-yellow {
+  color: #7a5b00;
+}
+@media (forced-colors: active) {
+  #logs span {
+    color: CanvasText;
+  }
+}

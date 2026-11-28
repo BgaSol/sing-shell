@@ -221,12 +221,13 @@ pub(crate) async fn activity_snapshot(
 }
 #[tauri::command]
 pub(crate) async fn read_logs(
-    after: u64,
+    cursor: Option<sing_shell::logs::Cursor>,
+    until: Option<u64>,
     limit: usize,
     app: State<'_, App>,
-) -> Result<Vec<sing_shell::logs::Log>, String> {
+) -> Result<sing_shell::logs::ReadPage, String> {
     let session = app.session.clone();
-    tauri::async_runtime::spawn_blocking(move || session.read_logs(after, limit))
+    tauri::async_runtime::spawn_blocking(move || session.read_logs(cursor, until, limit))
         .await
         .map_err(|e| e.to_string())?
 }

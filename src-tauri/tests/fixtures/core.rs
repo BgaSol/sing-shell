@@ -19,6 +19,10 @@ fn main() {
         println!("sing-box version {version}");
         return;
     }
+    if args.get(1).is_some_and(|arg| arg == "format") {
+        println!("{{\"literal\":\"\\u001b[31m\",\"text\":\"中文\"}}");
+        return;
+    }
     let config = args
         .windows(2)
         .find(|pair| pair[0] == "-c")
@@ -55,6 +59,13 @@ fn main() {
     let _listener = TcpListener::bind(("127.0.0.1", port)).unwrap();
     println!("fixture ready on {}", _listener.local_addr().unwrap());
     eprintln!("fixture stderr");
+    if value["coloredLogs"].as_bool() == Some(true) {
+        let mut err = io::stderr();
+        for byte in "\x1b[36mINFO\x1b[0m 中文👩‍💻 demo-\x1b[31mtoken\x1b[0m\n".as_bytes() {
+            err.write_all(&[*byte]).unwrap();
+        }
+        writeln!(err, "{}中", "x".repeat(8191)).unwrap();
+    }
     println!("{}", "x".repeat(20000));
     io::stdout().flush().unwrap();
     let started = std::time::Instant::now();

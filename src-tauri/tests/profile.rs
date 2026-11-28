@@ -354,14 +354,14 @@ fn official_core_routes_domains_cidrs_sites_and_default_to_expected_exit() {
                     .logs
                     .snapshot()
                     .iter()
-                    .map(|l| l.message.as_str())
+                    .map(|l| l.text())
                     .collect::<Vec<_>>()
                     .join("\n"),
                 server
                     .logs
                     .snapshot()
                     .iter()
-                    .map(|l| l.message.as_str())
+                    .map(|l| l.text())
                     .collect::<Vec<_>>()
                     .join("\n")
             )

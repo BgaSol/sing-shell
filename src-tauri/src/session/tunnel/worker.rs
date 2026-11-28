@@ -87,7 +87,8 @@ impl Worker {
                 .as_ref()
                 .is_some_and(|c| !c.bypass.prefixes.is_empty());
         s.core_received = self.transfer.as_ref().map(|t| t.received);
-        s.logs.clear();
+        s.log_page = None;
+        s.log_error = None;
         s.activity_summary = self
             .collector
             .lock()

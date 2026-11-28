@@ -159,7 +159,7 @@ fn resolve_with_server(
         if logs
             .snapshot()
             .iter()
-            .any(|line| line.message.contains(&listening))
+            .any(|line| line.text().contains(&listening))
         {
             break;
         }

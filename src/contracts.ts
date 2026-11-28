@@ -171,11 +171,33 @@ export interface ActivityQuery {
   search: string;
   limit: number;
 }
+export type LogColor =
+  | "muted"
+  | "red"
+  | "green"
+  | "blue"
+  | "cyan"
+  | "purple"
+  | "yellow";
 export interface Log {
   sequence: number;
   receivedAt: number;
   source: string;
-  message: string;
+  parts: { text: string; color: LogColor | null }[];
+}
+export interface LogCursor {
+  streamId: string;
+  sequence: number;
+}
+export interface LogReadPage {
+  streamId: string;
+  page: {
+    items: Log[];
+    next: number;
+    until: number;
+    more: boolean;
+    gap: boolean;
+  };
 }
 export interface SessionEvent {
   sequence: number;

@@ -50,7 +50,8 @@ pub struct Tunnel {
     state: Arc<Mutex<Snapshot>>,
     client: Mutex<Option<Client>>,
     next: AtomicU64,
-    history: Arc<Mutex<Vec<crate::logs::Log>>>,
+    history: Arc<Mutex<crate::logs::Buffer>>,
+    log_epoch: AtomicU64,
 }
 impl Tunnel {
     pub fn new(root: PathBuf) -> Self {
@@ -60,7 +61,8 @@ impl Tunnel {
             state: Arc::new(Mutex::new(Snapshot::default())),
             client: Mutex::new(None),
             next: AtomicU64::new(0),
-            history: Arc::new(Mutex::new(Vec::new())),
+            history: Arc::new(Mutex::new(Default::default())),
+            log_epoch: AtomicU64::new(0),
         }
     }
     pub(crate) fn with_occupation(root: PathBuf, occupation: Arc<AtomicBool>) -> Self {
@@ -86,7 +88,8 @@ impl Tunnel {
             error: state.error.clone(),
             failure: state.failure,
             authorization_stage: state.authorization_stage,
-            logs: vec![],
+            log_page: None,
+            log_error: None,
             session_id: state.session_id.clone(),
             running_node: state.running_node.clone(),
             running_connection_options: state.running_connection_options,
@@ -140,6 +143,7 @@ impl Tunnel {
                 ..Default::default()
             };
             self.history.lock().unwrap().clear();
+            self.log_epoch.fetch_add(1, Ordering::AcqRel);
             let history = self.history.clone();
             let worker = thread::spawn(move || {
                 let result = (|| {
@@ -210,17 +214,13 @@ impl Tunnel {
                                     continue;
                                 }
                                 let quit = matches!(request, Request::Quit);
-                                let snapshot = exchange(channel, &request).await?;
-                                if !snapshot.logs.is_empty() {
-                                    let mut logs = history.lock().unwrap();
-                                    for l in &snapshot.logs {
-                                        if !logs.iter().any(|old| old.sequence == l.sequence) {
-                                            logs.push(l.clone());
-                                        }
+                                let idle_poll = matches!(request, Request::Poll);
+                                let mut snapshot = exchange(channel, &request).await?;
+                                if let Some(page) = &snapshot.log_page {
+                                    if let Err(error) = history.lock().unwrap().merge(page) {
+                                        snapshot.log_page = None;
+                                        snapshot.log_error = Some(error);
                                     }
-                                    logs.sort_by_key(|l| l.sequence);
-                                    let excess = logs.len().saturating_sub(1000);
-                                    logs.drain(..excess);
                                 }
                                 if let Some(reply) = command.reply {
                                     let _ = reply.send(snapshot);
@@ -231,7 +231,9 @@ impl Tunnel {
                                     confirm_closed(channel).await?;
                                     break;
                                 }
-                                tokio::time::sleep(Duration::from_millis(250)).await;
+                                if idle_poll {
+                                    tokio::time::sleep(Duration::from_millis(250)).await;
+                                }
                             }
                             Ok::<_, String>(())
                         }
@@ -380,10 +382,15 @@ impl Tunnel {
             .activity_page
             .ok_or("活动数据不可用".into())
     }
-    pub fn logs(&self, after: u64, limit: usize) -> Result<Vec<crate::logs::Log>, String> {
-        if limit == 0 || limit > 100 {
-            return Err("日志分页超限".into());
+    pub fn log_stream(&self) -> Option<String> {
+        if self.client.lock().unwrap().is_some() || !self.history.lock().unwrap().is_empty() {
+            Some(format!("worker-{}", self.log_epoch.load(Ordering::Acquire)))
+        } else {
+            None
         }
+    }
+    pub fn logs(&self, query: crate::logs::Query) -> Result<crate::logs::Page, String> {
+        query.validate()?;
         if self
             .client
             .lock()
@@ -391,17 +398,13 @@ impl Tunnel {
             .as_ref()
             .is_none_or(|c| c.thread.is_finished())
         {
-            return Ok(self
-                .history
-                .lock()
-                .unwrap()
-                .iter()
-                .filter(|l| l.sequence > after)
-                .take(limit)
-                .cloned()
-                .collect());
+            return self.history.lock().unwrap().page(query);
         }
-        Ok(self.query(Request::Logs { after, limit })?.logs)
+        let response = self.query(Request::Logs { query })?;
+        if let Some(error) = response.log_error {
+            return Err(error);
+        }
+        response.log_page.ok_or_else(|| "日志分页响应缺失".into())
     }
     pub fn stop(&self) -> Result<(), String> {
         {
@@ -668,8 +671,8 @@ pub fn dispatch(args: &[std::ffi::OsString]) -> Option<Result<(), String>> {
                 } else {
                     None
                 };
-                let logs = if let Request::Logs { after, limit } = &request {
-                    Some(worker.runtime.logs.page(*after, *limit))
+                let logs = if let Request::Logs { query } = &request {
+                    Some(worker.runtime.logs.page(*query))
                 } else {
                     None
                 };
@@ -708,20 +711,8 @@ pub fn dispatch(args: &[std::ffi::OsString]) -> Option<Result<(), String>> {
                 }
                 let mut response = worker.snapshot();
                 if stopping {
-                    let mut size = 0;
-                    response.logs = worker
-                        .runtime
-                        .logs
-                        .snapshot()
-                        .into_iter()
-                        .rev()
-                        .take_while(|l| {
-                            size += l.message.len();
-                            size < 256 * 1024
-                        })
-                        .take(100)
-                        .collect();
-                    response.logs.reverse();
+                    // Diagnostics must never change the result of resource cleanup.
+                    response.log_page = worker.runtime.logs.latest().ok();
                 }
                 if let Some(page) = activity {
                     match page {
@@ -730,7 +721,10 @@ pub fn dispatch(args: &[std::ffi::OsString]) -> Option<Result<(), String>> {
                     }
                 }
                 if let Some(logs) = logs {
-                    response.logs = logs;
+                    match logs {
+                        Ok(page) => response.log_page = Some(page),
+                        Err(error) => response.log_error = Some(error),
+                    }
                 }
                 if let Err(error) =
                     tokio::time::timeout(Duration::from_secs(10), write(&mut channel, &response))

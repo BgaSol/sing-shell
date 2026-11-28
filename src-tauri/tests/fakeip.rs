@@ -291,13 +291,13 @@ fn official_core_restores_domains_uses_real_ipv4_and_keeps_maps_across_reconnect
                 .logs
                 .snapshot()
                 .iter()
-                .map(|l| &l.message)
+                .map(|l| l.text())
                 .collect::<Vec<_>>(),
             server
                 .logs
                 .snapshot()
                 .iter()
-                .map(|l| &l.message)
+                .map(|l| l.text())
                 .collect::<Vec<_>>()
         )
     });
