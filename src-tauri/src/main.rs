@@ -132,7 +132,7 @@ fn smoke_close(handle: &tauri::AppHandle, app: &App) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     {
         let window = handle.get_webview_window("main").ok_or("主窗口缺失")?;
-        let metrics = sing_shell::platform::macos_window::traffic_lights(&window)?;
+        let metrics = sing_shell::desktop::traffic_lights(&window)?;
         eprintln!("Sing Shell native titlebar: {metrics}");
     }
     if app.store.error().is_none() {

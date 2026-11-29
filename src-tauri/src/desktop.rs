@@ -1,3 +1,5 @@
+#[cfg(target_os = "macos")]
+pub use crate::platform::macos_window::traffic_lights;
 use crate::{app::Application, lifecycle};
 use serde::Serialize;
 use std::sync::{

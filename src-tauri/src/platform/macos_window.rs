@@ -23,7 +23,7 @@ pub fn traffic_lights(window: &tauri::WebviewWindow) -> Result<serde_json::Value
                 return Err("原生窗口按钮缺失".into());
             }
             let bounds: NSRect = msg_send![button, bounds];
-            let rect: NSRect = msg_send![button, convertRect: bounds toView: content];
+            let rect: NSRect = msg_send![button, convertRect: bounds, toView: content];
             let center = rect.origin.y + rect.size.height / 2.0;
             let center_y = if flipped {
                 center
