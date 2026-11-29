@@ -10,6 +10,8 @@
 - [图标与界面](features/appearance.md)：贝壳标识、多巴胺配色与界面状态
 - [设计规范](../DESIGN.md)：颜色角色、字体、组件与交互状态
 - [v0.17.1 发行记录](releases/v0.17.1.md)：窗口控件、统一图标与稳定顶栏
+- [v0.17.1 包验证证据](releases/v0.17.1-verification.json)：固定签名原包、图标几何、原生交通灯与五平台升级
+- [v0.17.1 网络验证证据](releases/v0.17.1-network-verification.json)：五原生 TUN、核心采用、断开重连与清理
 - [v0.17.0 发行记录](releases/v0.17.0.md)：节点地区国旗与 WebView 桌面交互边界
 - [v0.17.0 包验证证据](releases/v0.17.0-verification.json)：固定签名原包、界面回归、五原生升级与首次失败记录
 - [v0.17.0 网络验证证据](releases/v0.17.0-network-verification.json)：五原生 TUN、核心采用、断开重连与清理
