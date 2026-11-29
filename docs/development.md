@@ -96,6 +96,8 @@ macOS 网络集成额外检查有效系统解析器，通过系统 getaddrinfo �
 
 顶部与设置布局回归使用 `/__settings-layout`，复用真实页面检查 960×720、620×560、760px 断点两侧、高窗口、放大文字、兼容配置和 macOS 标题栏留白模拟；自动断言全局 IPv4、静态品牌、统一 SVG viewBox 与可见图形、窗口按钮数量、退出可达、版本来源、保存反馈不推动主行、返回 TUN 以及主体随顶部增高且无横向溢出。macOS CSS 模拟不代替原生窗口验收。`connection-settings.test.mjs` 覆盖保存等待、失败、结果未知和刷新失败，`config-compatibility.test.mjs` 覆盖原生操作等待、重试、取消和折叠保留；`interface_workflows.rs` 验证导入原子撤销旧恢复意图及旧修订拒绝。
 
+`window.test.mjs` 直接调用生产图标和窗口初始化入口，覆盖静态重复挂载、浏览器平台布局、真实最大化/还原投影、按钮节点稳定、迟到查询丢弃和原生读取失败。11 项顶部浏览器用例进一步检查所有图形与描边在 viewBox 内、对称图形中心、窗口/弹窗按钮居中、同时展示断开与应用并重连、长反馈、窄窗口放大文字和三种 macOS 布局。macOS 隔离 smoke 在主线程读取三个原生按钮的 AppKit 坐标，断言中心距顶部 24±1 逻辑像素且整组位于 82px 预留区内，坐标同时进入实际包桌面证据；不在普通运行中测量或移动按钮。
+
 节点布局回归打开同一服务的 `/__node-layout`，通过真实页面 iframe 自动检查默认／高窗口、空列表、搜索无结果、长列表分页、大量长名称来源、错误与模式提示、760px 断点、620×560 和放大字体。断言来源分隔线覆盖剩余高度、主内容区统一滚动、末项可达、无横向溢出以及切页隐藏；每项结果在页面显示。`?nodesScenario=empty`、`long-list`、`many-sources`、`notices` 可单独复现对应状态；不包含真实订阅请求或网络连接。
 
 活动模型由 `scripts/activity-model.test.mjs` 验证单请求与合并刷新、筛选/全局游标、换会话、离页/隐藏/切换日志的迟到结果、失败保留与恢复，以及未知出口分组和全局统计边界。活动夹具 `?activityScenario=mixed` 自动建立演示会话，另支持 `proxy`、`direct`、`unknown`、`reused-id`、`long`、`pages`、`sparse`、`live`、`initial`、`stale`、`overflow`、`unavailable`、`delay`、`error` 和 `recover`；查询实际执行状态/搜索/limit/next。`sparse` 首 100 条全为代理，下一页有直连；`live` 通过夹具的 advance 动作加入连接、补全出口并结束一项，reconnect 动作更换真实会话标识。检查 960×720、620×560、放大字体和强制颜色；轮询必须保留同一详情节点、展开、焦点及主滚动位置。

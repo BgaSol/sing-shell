@@ -17,6 +17,7 @@ pub fn traffic_lights(window: &tauri::WebviewWindow) -> Result<serde_json::Value
         let content_bounds: NSRect = msg_send![content, bounds];
         let flipped: bool = msg_send![content, isFlipped];
         let mut controls = Vec::new();
+        let mut aligned = true;
         for index in 0..3usize {
             let button: *mut AnyObject = msg_send![native, standardWindowButton: index];
             if button.is_null() {
@@ -30,11 +31,21 @@ pub fn traffic_lights(window: &tauri::WebviewWindow) -> Result<serde_json::Value
             } else {
                 content_bounds.size.height - center
             };
+            aligned &= (center_y - 24.0).abs() <= 1.0
+                && rect.origin.x >= 0.0
+                && rect.origin.x + rect.size.width <= 82.0;
             controls.push(serde_json::json!({
                 "index": index, "x": rect.origin.x, "centerY": center_y,
                 "width": rect.size.width, "height": rect.size.height,
             }));
         }
-        Ok(serde_json::json!({ "controls": controls }))
+        let metrics = serde_json::json!({ "controls": controls });
+        if aligned {
+            Ok(metrics)
+        } else {
+            Err(format!(
+                "原生窗口按钮未对齐 48px 主行或超出预留区域：{metrics}"
+            ))
+        }
     }
 }
