@@ -370,16 +370,17 @@ mod tests {
 pub struct Lease(std::fs::File);
 impl Lease {
     pub fn acquire(root: &Path) -> Result<Self, String> {
-        std::fs::create_dir_all(root).map_err(|e| e.to_string())?;
+        Self::try_acquire(root).map_err(|e| format!("数据目录正在使用，或无法锁定：{e}"))
+    }
+    pub(crate) fn try_acquire(root: &Path) -> std::io::Result<Self> {
+        std::fs::create_dir_all(root)?;
         let file = std::fs::OpenOptions::new()
             .read(true)
             .write(true)
             .create(true)
             .truncate(false)
-            .open(root.join("instance.lock"))
-            .map_err(|e| e.to_string())?;
-        file.try_lock()
-            .map_err(|e| format!("数据目录正在使用，或无法锁定：{e}"))?;
+            .open(root.join("instance.lock"))?;
+        file.try_lock().map_err(std::io::Error::from)?;
         Ok(Self(file))
     }
 }

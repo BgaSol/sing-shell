@@ -44,7 +44,7 @@ impl Worker {
     pub(super) fn new(root: PathBuf, owner_key: String) -> Self {
         Self {
             resources: Resources {
-                directory: recorded_directory(&root),
+                directory: None,
                 network: root.join("network-process.json").exists(),
                 ..Default::default()
             },
@@ -164,19 +164,7 @@ impl Worker {
         }
     }
     fn fail(&mut self, failure: Failure, error: String) {
-        let result = cleanup(
-            &self.root,
-            &self.runtime,
-            &self.state,
-            &mut self.resources,
-            &self.collector,
-        );
-        let result = result.and_then(|_| {
-            self.preparation
-                .lock()
-                .unwrap_or_else(|p| p.into_inner())
-                .close(&self.root)
-        });
+        let result = self.release_connection();
         let mut s = self.state.lock().unwrap();
         s.phase = if result.is_ok() && failure != Failure::Cleanup {
             Phase::Failed
@@ -254,7 +242,10 @@ impl Worker {
         let root = self.root.clone();
         let owner_key = self.owner_key.clone();
         let collector = self.collector.clone();
-        let old = self.actual.clone();
+        let old = self
+            .actual
+            .clone()
+            .filter(|_| runtime.snapshot().pid.is_some());
         let preparation = self.preparation.clone();
         let mut resources = std::mem::take(&mut self.resources);
         {
@@ -432,19 +423,7 @@ impl Worker {
             thread::sleep(Duration::from_millis(25));
         }
         self.collect();
-        let result = cleanup(
-            &self.root,
-            &self.runtime,
-            &self.state,
-            &mut self.resources,
-            &self.collector,
-        );
-        let result = result.and_then(|_| {
-            self.preparation
-                .lock()
-                .unwrap_or_else(|p| p.into_inner())
-                .close(&self.root)
-        });
+        let result = self.release_connection();
         match &result {
             Ok(()) => {
                 self.actual = None;
@@ -458,6 +437,33 @@ impl Worker {
             }
         }
         result
+    }
+    fn release_connection(&mut self) -> Result<(), String> {
+        self.transfer.take();
+        let mut errors = Vec::new();
+        if let Err(error) = cleanup(
+            &self.root,
+            &self.runtime,
+            &self.state,
+            &mut self.resources,
+            &self.collector,
+        ) {
+            errors.push(error);
+        }
+        let prepared = self
+            .preparation
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .close(&self.root);
+        if let Err(error) = prepared {
+            errors.push(error);
+        }
+        if !errors.is_empty() {
+            return Err(errors.join("；"));
+        }
+        self.actual = None;
+        self.runtime.logs.release_context();
+        Ok(())
     }
     pub(super) fn finish(&mut self) -> Result<(), String> {
         self.cancel.store(true, Ordering::Release);
@@ -553,6 +559,12 @@ fn cleanup(
 ) -> Result<(), String> {
     collector.lock().unwrap().take();
     let mut errors = Vec::new();
+    if resources.directory.is_none() {
+        match recorded_directory(root) {
+            Ok(directory) => resources.directory = directory,
+            Err(error) => errors.push(error),
+        }
+    }
     if let Err(e) = resources.dns.close() {
         errors.push(e);
     }
@@ -606,14 +618,59 @@ fn cleanup(
         Err(errors.join("；"))
     }
 }
-fn recorded_directory(root: &Path) -> Option<PathBuf> {
-    let bytes = std::fs::read(root.join("runtime/current.json")).ok()?;
-    let id: String = serde_json::from_slice(&bytes).ok()?;
-    super::recorded_runtime_directory(root, &id).ok()
+fn recorded_directory(root: &Path) -> Result<Option<PathBuf>, String> {
+    let bytes = match std::fs::read(root.join("runtime/current.json")) {
+        Ok(bytes) => bytes,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e.to_string()),
+    };
+    let id: String = serde_json::from_slice(&bytes).map_err(|_| "运行目录记录无效")?;
+    super::recorded_runtime_directory(root, &id).map(Some)
 }
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn completed_failure_releases_actual_context_and_keeps_history() {
+        let root =
+            std::env::temp_dir().join(format!("ss-failed-{}", crate::random::token().unwrap()));
+        std::fs::create_dir(&root).unwrap();
+        let mut worker = Worker::new(root.clone(), "a".repeat(64));
+        let node = serde_json::from_str(include_str!(
+            "../../../../scripts/fixtures/network-node.json"
+        ))
+        .unwrap();
+        worker.actual = Some(RunningConnection {
+            input: ConnectionInput::from_profile(
+                &crate::profile::Profile::default(),
+                node,
+                Vec::new(),
+                "1.14.4".into(),
+            )
+            .unwrap(),
+            bypass: Default::default(),
+        });
+        worker.runtime.logs.redact(vec!["private-key".into()]);
+        worker.runtime.logs.push("core", "private-key");
+        worker.fail(Failure::Network, "core exited".into());
+        assert_eq!(worker.snapshot().phase, Phase::Failed);
+        assert!(worker.actual.is_none());
+        assert!(!worker.runtime.logs.snapshot()[0]
+            .text()
+            .contains("private-key"));
+        worker.stop().unwrap();
+        assert_eq!(worker.snapshot().phase, Phase::Stopped);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn status_read_does_not_perform_cleanup_or_publish_a_new_state() {
+        let worker = Worker::new(std::env::temp_dir(), "a".repeat(64));
+        worker.state.lock().unwrap().phase = Phase::Running;
+        assert_eq!(worker.snapshot().phase, Phase::Failed);
+        assert!(worker.snapshot().running_node.is_none());
+        assert!(!worker.cancel.load(Ordering::Acquire));
+        assert_eq!(worker.state.lock().unwrap().phase, Phase::Running);
+    }
     #[test]
     fn generated_token_running_directory_is_recovered() {
         let id = crate::random::token().unwrap();
@@ -626,7 +683,7 @@ mod tests {
         let stopped = worker.stop();
         let removed = !directory.exists();
         std::fs::remove_dir_all(&root).unwrap();
-        assert_eq!(recorded, Some(directory));
+        assert_eq!(recorded, Ok(Some(directory)));
         stopped.unwrap();
         assert!(removed);
     }

@@ -176,3 +176,41 @@ pub(super) async fn exchange(
 pub(super) struct Closed {
     pub closed: bool,
 }
+
+#[derive(Serialize, Deserialize)]
+#[serde(tag = "startup", rename_all = "camelCase", deny_unknown_fields)]
+pub(super) enum Startup {
+    Owned { snapshot: Snapshot },
+    Rejected { reason: Rejection, message: String },
+}
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) enum Rejection {
+    Busy,
+    Unavailable,
+}
+
+pub(super) async fn startup(channel: &mut authorization::Channel) -> Result<Startup, String> {
+    tokio::time::timeout(Duration::from_secs(15), read(channel))
+        .await
+        .map_err(|_| "网络程序未确认管理所有权".to_string())?
+}
+
+pub(super) async fn confirm_closed(channel: &mut authorization::Channel) -> Result<(), String> {
+    let closed: Closed = tokio::time::timeout(Duration::from_secs(10), read(channel))
+        .await
+        .map_err(|_| "授权进程尚未释放资源")??;
+    if !closed.closed {
+        return Err("授权进程结束回应无效".into());
+    }
+    let mut end = [0; 1];
+    if tokio::time::timeout(Duration::from_secs(10), channel.read(&mut end))
+        .await
+        .map_err(|_| "授权进程尚未释放控制通道")?
+        .map_err(|e| e.to_string())?
+        != 0
+    {
+        return Err("授权进程退出回应无效".into());
+    }
+    Ok(())
+}

@@ -7,6 +7,8 @@ import os from 'node:os';
 import {lookup} from 'node:dns/promises';
 import {spawn,spawnSync} from 'node:child_process';
 import {echoPair} from './network-echo.mjs';
+import {hash,verifyMaterial} from './core-material.mjs';
+import {createPublicKey} from 'node:crypto';
 
 assert.equal(process.env.SING_SHELL_NETWORK_PREFLIGHT,'1','disposable native runner only');
 const approvedMac=process.env.SING_SHELL_MACOS_AUTHORIZATION==='1';
@@ -19,7 +21,7 @@ const coreVersion=process.env.CORE_VERSION??'1.14.4';
 const core=process.env.SING_SHELL_NETWORK_CORE??path.join(directory,`sing-box-${coreVersion}-${process.platform==='win32'?'windows':process.platform==='darwin'?'darwin':'linux'}-${process.arch==='arm64'?'arm64':'amd64'}`,`sing-box${suffix}`);
 const report={target,passed:false,verified:[],skipped:['interactive UAC/polkit approval','macOS administrator authorization dialog','suspend and physical network switching']};
 if(approvedMac)report.skipped=['interactive UAC/polkit approval (other platforms)','controller/core/helper crash injection on the user Mac; covered on disposable native runners','suspend and physical network switching'];
-const timeout=setTimeout(async()=>{report.error='integration deadline exceeded';report.log=logs.slice(-32768);if(worker)worker.kill();if(proxy)proxy.kill();await fs.writeFile(path.join(directory,'integration-report.json'),JSON.stringify(report,null,2));console.error(JSON.stringify(report));process.exit(1);},240_000);
+const timeout=setTimeout(async()=>{report.error='integration deadline exceeded';report.log=logs.slice(-32768);if(worker)worker.kill();if(proxy)proxy.kill();await fs.writeFile(path.join(directory,'integration-report.json'),JSON.stringify(report,null,2));console.error(JSON.stringify(report));process.exit(1);},360_000);
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function waitFile(name){const deadline=Date.now()+210_000;for(;;){try{return JSON.parse(await fs.readFile(path.join(control,name),'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;}assert.ok(Date.now()<deadline,`timeout ${name}`);await delay(100);}}
 // Publish only complete JSON commands to the native fixture's polling loop.
@@ -88,9 +90,26 @@ try{
   const input={node,routing:{defaultExit:'direct',policies:[{id:'github',name:'GitHub',enabled:true,exit:'direct',match:{kind:'source',sourceId:'github'}},{id:'echo',name:'Echo',enabled:true,exit:'proxy',match:{kind:'custom',domains:[],ipCidrs:['198.51.100.1/32','2001:db8:198::99/128']}}]},coreVersion,coreProgram:core,material:JSON.parse(await fs.readFile(process.env.CORE_MATERIAL??`src-tauri/resources/cores/${coreVersion}.json`)),control};
   input.routing.policies.push({id:'dns-domain',name:'DNS domain',enabled:true,exit:'proxy',match:{kind:'custom',domains:[{value:'example.com',includeSubdomains:true}],ipCidrs:[]}});
   input.routing.policies.push({id:'bypass',name:'Bypass',enabled:true,exit:'direct',bypassTun:true,match:{kind:'custom',domains:[{value:'example.org',includeSubdomains:false}],ipCidrs:['203.0.113.71/32','2001:db8:71::1/128']}});
+  let nextCore=null;
+  const nextVersion=process.env.SING_SHELL_NEXT_CORE_VERSION??(coreVersion==='1.14.4'?'1.14.5':null);
+  if(nextVersion){
+    assert.match(nextVersion,/^1\.14\.[0-9]+$/);
+    const material=JSON.parse(await fs.readFile(process.env.SING_SHELL_NEXT_CORE_MATERIAL??`src-tauri/resources/cores/${nextVersion}.json`));
+    const rawKey=Buffer.from((await fs.readFile('src-tauri/resources/cores/public-key.txt','utf8')).trim(),'base64');
+    const key=createPublicKey({key:Buffer.concat([Buffer.from('302a300506032b6570032100','hex'),rawKey]),format:'der',type:'spki'});
+    const manifest=verifyMaterial(material,key);assert.equal(manifest.version,nextVersion);
+    const asset=manifest.platforms[target];assert.ok(asset);
+    const platform=process.platform==='win32'?'windows':process.platform==='darwin'?'darwin':'linux';
+    const name=`sing-box-${nextVersion}-${platform}-${process.arch==='arm64'?'arm64':'amd64'}.${process.platform==='win32'?'zip':'tar.gz'}`;
+    const archive=path.join(directory,name);
+    let bytes;try{bytes=await fs.readFile(archive);}catch(e){if(e.code!=='ENOENT')throw e;}
+    if(!bytes||hash(bytes)!==asset.archiveSha256){const response=await fetch(`https://github.com/SagerNet/sing-box/releases/download/v${nextVersion}/${name}`,{signal:AbortSignal.timeout(120000)});assert.ok(response.ok);bytes=Buffer.from(await response.arrayBuffer());await fs.writeFile(archive,bytes);}
+    assert.equal(bytes.length,asset.archiveSize);assert.equal(hash(bytes),asset.archiveSha256);
+    nextCore={version:nextVersion,archive,material};
+  }else report.skipped.push('second core adoption: provide a newer signed SING_SHELL_NEXT_CORE_VERSION and material');
   const inputFile=path.join(directory,'worker-input.json');await fs.writeFile(inputFile,JSON.stringify(input));
   async function launch(){
-    for(const file of ['started.json','stopped.json','stop','activity.json','query-activity','replace.json','replace-1.json','replace-2.json','replace-3.json','replace-4.json'])await fs.rm(path.join(control,file),{force:true});
+    for(const file of ['started.json','stopped.json','stop','disconnect','disconnected.json','reconnect','reconnected.json','adopt-core.json','adopted-core.json','activity.json','query-activity','replace.json','replace-1.json','replace-2.json','replace-3.json','replace-4.json'])await fs.rm(path.join(control,file),{force:true});
     const command=approvedMac?'/usr/bin/open':executable;
     const args=approvedMac?['-W','-n','--env','SING_SHELL_NETWORK_PREFLIGHT=1','--stdout',path.join(control,'app.stdout'),'--stderr',path.join(control,'app.stderr'),path.resolve(executable,'../../..'),'--args','--smoke-test','--network-fixture-input',inputFile]:process.env.SING_SHELL_NETWORK_EXECUTABLE?['--smoke-test','--network-fixture-input',inputFile]:[inputFile];
     worker=spawn(command,args,{stdio:['ignore','pipe','pipe'],windowsHide:true});worker.stdout.on('data',bytes=>{logs=(logs+bytes).slice(-65536);});worker.stderr.on('data',bytes=>{logs=(logs+bytes).slice(-65536);});
@@ -178,9 +197,22 @@ try{
   const unresolvedResult=await replaceNode(4,unresolved);assert.equal(unresolvedResult.succeeded,false);assert.equal(unresolvedResult.snapshot.runtime.pid,applied.session.runtime.pid);assert.equal(unresolvedResult.session.runningBypass,true);assert.equal(unresolvedResult.session.pendingChanges,true);assert.deepEqual(addressSet(await lookup('example.org',{all:true})),addressSet(oldAnswers));await tcpEcho('198.51.100.1',echoPort);assertRoutes(oldAnswers.map(a=>a.address));
   report.verified.push('bypass resolution failure preserves the old core PID, fixed DNS, exclusions and forwarding; saved changes remain pending');
 
+  await fs.writeFile(path.join(control,'disconnect'),'disconnect');
+  const disconnected=await waitFile('disconnected.json');assert.equal(disconnected.snapshot.runtime.pid,null);assert.equal(disconnected.snapshot.phase,'stopped');assert.equal(disconnected.session.canStop,false);assert.equal(disconnected.session.canConnect,true);assert.equal(worker.exitCode,null,'controller remains open after disconnect');
+  if(process.platform==='darwin'){assert.equal(authorizedProcess(worker.pid).helper,identity.helper);await macDnsReleased();assert.deepEqual(macPreferences(),dnsBefore);}
+  if(nextCore){
+    const part=path.join(control,'adopt-core.part');await fs.writeFile(part,JSON.stringify(nextCore));await fs.rename(part,path.join(control,'adopt-core.json'));
+    const adopted=await waitFile('adopted-core.json');assert.equal(adopted.adopted,true);assert.equal(adopted.version,nextCore.version);assert.equal(adopted.session.phase,'stopped');
+    report.verified.push('idle authorized session permits production CoreService adoption of a second independently signed official core');
+  }
+  await delay(1000);await fs.writeFile(path.join(control,'reconnect'),'reconnect');
+  const reconnected=await waitFile('reconnected.json');assert.equal(reconnected.snapshot.phase,'running');assert.equal(reconnected.snapshot.runtime.version,nextCore?.version??coreVersion);
+  if(process.platform==='darwin')assert.equal(authorizedProcess(worker.pid).helper,identity.helper,'normal disconnect and core adoption reuse the same authorized process');
+  for(const address of ['198.51.100.1','2001:db8:198::99']){await tcpEcho(address,echoPort);await udpEcho(address,echoPort);}
+  report.verified.push('same controller disconnects, releases network, reconnects and forwards encrypted dual-stack TCP/UDP; macOS retains the authenticated worker');
   await fs.writeFile(path.join(control,'stop'),'stop');const stopped=await waitFile('stopped.json');assert.equal(stopped.runtime.pid,null);assert.equal(stopped.phase,'stopped');
   const exit=await new Promise(resolve=>{if(worker.exitCode!==null)resolve(worker.exitCode);else worker.once('exit',resolve);});assert.equal(exit,0);worker=null;
-  assert.ok(!JSON.stringify(started).includes(password));report.verified.push('stop releases actual TUN and terminates authorization worker','worker diagnostics do not return known node credential');
+  assert.ok(!JSON.stringify(started).includes(password));report.verified.push('explicit shutdown releases actual TUN and terminates authorization worker','worker diagnostics do not return known node credential');
   if(process.platform==='darwin') {
     await macDnsReleased();
     assert.deepEqual(macPreferences(),dnsBefore,'persistent service DNS preferences remain unchanged');

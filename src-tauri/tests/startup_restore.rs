@@ -56,7 +56,7 @@ fn successful_run_survives_internal_cleanup_and_restores_once_without_frontend()
         c.session.set_restore(true).unwrap();
         c.start().unwrap();
         assert!(c.store.snapshot().startup.resume_core);
-        c.session.stop_internal().unwrap();
+        c.session.shutdown().unwrap();
         assert!(c.store.snapshot().startup.resume_core);
     }
     let c = TestCore::open(d.0.join("data")).unwrap();
@@ -64,7 +64,7 @@ fn successful_run_survives_internal_cleanup_and_restores_once_without_frontend()
     c.session.restore_tick();
     wait(|| c.session.snapshot().restore == Restore::Finished);
     assert!(c.runtime.snapshot().pid.is_some());
-    c.session.stop_internal().unwrap();
+    c.session.shutdown().unwrap();
     c.session.restore_tick();
     assert!(c.runtime.snapshot().pid.is_none());
     assert!(c.store.snapshot().startup.resume_core);

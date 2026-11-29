@@ -37,7 +37,7 @@ pub struct StartSpec {
     pub version: Option<String>,
 }
 pub struct RuntimeService {
-    network_owned: Arc<AtomicBool>,
+    network_busy: Arc<AtomicBool>,
     network_root: Mutex<Option<PathBuf>>,
     state: Arc<Mutex<RuntimeSnapshot>>,
     stop: Arc<AtomicBool>,
@@ -52,7 +52,7 @@ use process::Process;
 impl Default for RuntimeService {
     fn default() -> Self {
         Self {
-            network_owned: Arc::new(AtomicBool::new(false)),
+            network_busy: Arc::new(AtomicBool::new(false)),
             network_root: Mutex::new(None),
             state: Arc::new(Mutex::new(Default::default())),
             stop: Arc::new(AtomicBool::new(false)),
@@ -67,12 +67,12 @@ impl RuntimeService {
     pub fn record_network(&self, root: PathBuf) {
         *self.network_root.lock().unwrap() = Some(root);
     }
-    pub(crate) fn network_occupation(&self) -> Arc<AtomicBool> {
-        self.network_owned.clone()
+    pub(crate) fn network_busy_signal(&self) -> Arc<AtomicBool> {
+        self.network_busy.clone()
     }
     #[cfg(feature = "test-fixtures")]
-    pub fn network_owned(&self, value: bool) {
-        self.network_owned.store(value, Ordering::Release);
+    pub fn network_busy(&self, value: bool) {
+        self.network_busy.store(value, Ordering::Release);
     }
     pub fn clear_error(&self) {
         let mut state = self.state.lock().unwrap();
@@ -98,7 +98,7 @@ impl RuntimeService {
     pub fn stopped(&self) -> Result<(), String> {
         let s = self.snapshot();
         if s.pid.is_some()
-            || self.network_owned.load(Ordering::Acquire)
+            || self.network_busy.load(Ordering::Acquire)
             || s.cleanup_pending
             || ["checking", "starting", "stopping"].contains(&s.status.as_str())
         {

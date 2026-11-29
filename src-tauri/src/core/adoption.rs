@@ -240,7 +240,7 @@ impl CoreService {
             "sing-box {} 已就绪{}",
             p.reference.version,
             if s.profile.mode == crate::profile::Mode::Generated {
-                "，首次连接需系统授权"
+                "，连接时按需请求系统授权"
             } else {
                 ""
             }

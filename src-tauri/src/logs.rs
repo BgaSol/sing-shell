@@ -225,6 +225,9 @@ impl Logs {
     pub fn redact(&self, secrets: Vec<String>) {
         *self.context.lock().unwrap() = Arc::new(Context::new(secrets));
     }
+    pub(crate) fn release_context(&self) {
+        self.redact(Vec::new());
+    }
     fn normalizer(&self) -> Normalizer {
         Normalizer::new(self.context.lock().unwrap().clone())
     }
@@ -291,6 +294,18 @@ impl Logs {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn releasing_connection_context_preserves_redacted_history() {
+        let logs = Logs::default();
+        logs.redact(vec!["private-node-password".into()]);
+        let old = Arc::downgrade(&logs.context.lock().unwrap());
+        logs.push("core", "private-node-password");
+        let history = logs.snapshot();
+        logs.release_context();
+        assert!(old.upgrade().is_none());
+        assert!(!history[0].text().contains("private-node-password"));
+        assert_eq!(logs.snapshot()[0].text(), history[0].text());
+    }
     #[test]
     fn pages_count_encoded_parts_and_keep_a_fixed_end() {
         let logs = Logs::default();

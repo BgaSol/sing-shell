@@ -4,7 +4,7 @@
 - [节点管理](features/nodes.md)：节点订阅、来源同步、协议支持、选择与数据保护
 - [分流](features/routing.md)：域名/IP/站点优先级、TUN 绕过、DNS 与规则更新
 - [活动与诊断](features/activity.md)：单行双轨、全局分页、命中归因、采样限制和本机日志
-- [核心与配置](features/core.md)：导入、校验、启停、日志及失败处理
+- [核心与配置](features/core.md)：导入、校验、启停、macOS 授权复用及失败处理
 - [桌面与启动](features/desktop.md)：托盘、窗口、登录自启、核心恢复与退出
 - [软件更新](features/updates.md)：自动检查、下载网络、签名安装和受管核心
 - [图标与界面](features/appearance.md)：贝壳标识、多巴胺配色与界面状态

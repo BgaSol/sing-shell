@@ -156,7 +156,7 @@ fn finish(app: Arc<Application>, handle: tauri::AppHandle, target: Target) -> Re
             } else {
                 None
             };
-            app.session.stop_internal()?;
+            app.session.shutdown()?;
             // NSIS can terminate inside install; required cleanup must precede it.
             app.updates.stop();
             app.handed_off.store(true, Ordering::Release);

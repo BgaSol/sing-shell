@@ -52,9 +52,9 @@ Windows 当前用户 Run 登记，保留 StartupApproved 的系统禁用状态�
 
 ## TUN 资源与授权边界
 
-Windows 使用 UAC 启动同一程序的受限网络 worker，Linux 使用系统 pkexec/polkit；macOS 由系统管理员授权弹窗启动同一程序的短期 worker，断开后退出。macOS 不登记新的 SMAppService 网络服务；包内旧网络 plist 仅用于迁移撤销。应用仍为 ad-hoc 签名、未公证，正式发行证据分别记录系统授权、身份认证、真实 TUN 及未执行范围。
+Windows 使用 UAC 启动同一程序的受限网络 worker，Linux 使用系统 pkexec/polkit；macOS 由系统管理员授权弹窗启动同一程序的本次运行 worker，正常断开释放网络并保留健康会话；取消、模式转换、重置、真正退出和应用更新完整结束。macOS 不登记新的 SMAppService 网络服务；包内旧网络 plist 仅用于迁移撤销。应用仍为 ad-hoc 签名、未公证，正式发行证据分别记录系统授权、身份认证、真实 TUN 及未执行范围。
 
-macOS GUI 从 Applications 内的完整安装请求按需网络授权，helper 与 GUI 必须来自同一安装且运行相同构建。升级前先断开、收束 worker 与临时 DNS，再由官方 updater 替换 bundle。协议不兼容或旧副本身份失败不会自动注销/登记系统服务；系统授权、身份和网络就绪错误分别呈现。
+macOS GUI 从 Applications 内的完整安装请求按需网络授权，helper 与 GUI 必须来自同一安装且运行相同构建。升级前先断开、收束 worker、授权启动器与临时 DNS，即使空闲也确认旧程序结束，再由官方 updater 替换 bundle；新版首次连接重新授权。协议不兼容或旧副本身份失败不会自动注销/登记系统服务；系统授权、身份和网络就绪错误分别呈现。
 
 每个实际安装包运行生产网络 worker 集成，确认独立官方核心、加密 TCP/UDP IPv4/IPv6 转发和停止后接口释放。包内规则资源包含 SRS、可编辑 JSON、manifest、上游 LICENSE、完整 GPL / CC-BY-SA 许可与 NOTICE；下载的核心不进入应用包。
 

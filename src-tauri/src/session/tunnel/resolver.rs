@@ -52,6 +52,17 @@ impl Resources {
         Ok(())
     }
     pub fn close(&mut self, root: &Path) -> Result<(), String> {
+        if self.directory.is_none() {
+            match std::fs::read(root.join("runtime/preparing.json")) {
+                Ok(bytes) => {
+                    let id: String =
+                        serde_json::from_slice(&bytes).map_err(|_| "准备目录记录无效")?;
+                    self.directory = Some(super::recorded_runtime_directory(root, &id)?);
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => return Err(e.to_string()),
+            }
+        }
         self.close_process(root)?;
         if let Some(directory) = &self.directory {
             if directory.parent() != Some(root.join("runtime").as_path()) {
@@ -66,21 +77,6 @@ impl Resources {
         remove_record(root)?;
         self.directory = None;
         Ok(())
-    }
-    pub fn recover(root: &Path) -> Result<(), String> {
-        record::recover(root, Kind::Resolver)?;
-        let marker = root.join("runtime/preparing.json");
-        let bytes = match std::fs::read(&marker) {
-            Ok(b) => b,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-            Err(e) => return Err(e.to_string()),
-        };
-        let id: String = serde_json::from_slice(&bytes).map_err(|_| "准备目录记录无效")?;
-        Self {
-            directory: Some(super::recorded_runtime_directory(root, &id)?),
-            process: None,
-        }
-        .close(root)
     }
 }
 fn remove_record(root: &Path) -> Result<(), String> {
@@ -222,7 +218,7 @@ mod tests {
         let id = crate::random::token().unwrap();
         let root = std::env::temp_dir().join(format!("ss-prep-recover-{id}"));
         let directory = Resources::default().create(&root, &id).unwrap();
-        let recovered = Resources::recover(&root);
+        let recovered = Resources::default().close(&root);
         let removed = !directory.exists();
         std::fs::remove_dir_all(&root).unwrap();
         recovered.unwrap();
@@ -239,8 +235,8 @@ mod tests {
         crate::private_files::directory(&directory).unwrap();
         crate::settings::write_json(&root.join("runtime/preparing.json"), &id).unwrap();
         assert!(Resources::default().create(&root, &id).is_err());
-        Resources::recover(&root).unwrap();
-        Resources::recover(&root).unwrap();
+        Resources::default().close(&root).unwrap();
+        Resources::default().close(&root).unwrap();
         assert!(!directory.exists());
         std::fs::remove_dir_all(root).unwrap();
     }
@@ -335,7 +331,7 @@ mod tests {
         ));
         std::fs::create_dir_all(root.join("runtime")).unwrap();
         std::fs::write(root.join("runtime/preparing.json"), br#""../../outside""#).unwrap();
-        assert!(Resources::recover(&root).is_err());
+        assert!(Resources::default().close(&root).is_err());
         assert!(root.join("runtime/preparing.json").exists());
         std::fs::remove_dir_all(root).unwrap();
     }

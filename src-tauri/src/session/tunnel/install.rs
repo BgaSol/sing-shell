@@ -11,15 +11,12 @@ use crate::{
     runtime::RuntimeService,
     settings::{self, ManagedRef},
 };
+use std::time::{Duration, Instant};
 use std::{
     fs::{self, File},
     io::Write,
     path::{Path, PathBuf},
     sync::atomic::AtomicBool,
-};
-use std::{
-    sync::Mutex,
-    time::{Duration, Instant},
 };
 pub(super) struct Transfer {
     path: PathBuf,
@@ -183,15 +180,20 @@ pub(super) fn material_for(
         })
         .or_else(|| crate::core::material::bundled(version))
 }
+pub(super) enum ProvisionError {
+    Interrupted(String),
+    Transport(String),
+}
 pub(super) async fn provision(
     channel: &mut authorization::Channel,
     root: &std::path::Path,
     version: &str,
     material: Option<crate::core::material::Envelope>,
     cancel: &AtomicBool,
-    state: &Mutex<Snapshot>,
+    progress: impl Fn(Snapshot),
     operation_id: u64,
-) -> Result<(), String> {
+) -> Result<Snapshot, ProvisionError> {
+    use ProvisionError::{Interrupted, Transport};
     let mut response = exchange(
         channel,
         &Request::CoreBegin {
@@ -200,38 +202,38 @@ pub(super) async fn provision(
             operation_id,
         },
     )
-    .await?;
-    if let Some(error) = response.error {
-        return Err(format!("准备受保护核心：{error}"));
+    .await
+    .map_err(Transport)?;
+    if response.error.is_some() || response.core_received.is_none() {
+        return Ok(response);
     }
-    if response.core_received.is_none() {
-        return Ok(());
-    }
-    let envelope = material.ok_or("缺少核心签名材料")?;
-    let asset = envelope.verify(version)?;
+    let envelope = material.ok_or_else(|| Interrupted("缺少核心签名材料".into()))?;
+    let asset = envelope.verify(version).map_err(Interrupted)?;
     let reference = crate::settings::ManagedRef {
         version: version.into(),
         target: crate::TARGET.into(),
         hash: None,
         source: None,
     };
-    let path = crate::settings::managed_path(root, &reference)?;
-    let mut file = std::fs::File::open(path).map_err(|e| e.to_string())?;
+    let path = crate::settings::managed_path(root, &reference).map_err(Interrupted)?;
+    let mut file = std::fs::File::open(path).map_err(|e| Interrupted(e.to_string()))?;
     let deadline = Instant::now() + Duration::from_secs(120);
     let mut offset = 0;
     let mut buffer = vec![0; 64 * 1024];
     loop {
-        crate::core::package::cancelled(cancel)?;
+        crate::core::package::cancelled(cancel).map_err(Interrupted)?;
         if Instant::now() >= deadline {
-            return Err("本地核心传输超时".into());
+            return Err(Interrupted("本地核心传输超时".into()));
         }
         use std::io::Read;
-        let count = file.read(&mut buffer).map_err(|e| e.to_string())?;
+        let count = file
+            .read(&mut buffer)
+            .map_err(|e| Interrupted(e.to_string()))?;
         if count == 0 {
             break;
         }
         if offset + count as u64 > asset.program_size {
-            return Err("本地核心程序大小改变".into());
+            return Err(Interrupted("本地核心程序大小改变".into()));
         }
         response = exchange(
             channel,
@@ -240,23 +242,22 @@ pub(super) async fn provision(
                 bytes: buffer[..count].to_vec(),
             },
         )
-        .await?;
-        if let Some(error) = response.error {
-            return Err(format!("安装受保护核心：{error}"));
+        .await
+        .map_err(Transport)?;
+        if response.error.is_some() {
+            return Ok(response);
         }
         offset += count as u64;
         if response.runtime.pid.is_none() {
             response.phase = Phase::Preparing;
         }
         response.operation = Some("installingCore".into());
-        *state.lock().unwrap() = response.clone();
+        progress(response);
     }
-    crate::core::package::cancelled(cancel)?;
-    response = exchange(channel, &Request::CoreFinish).await?;
-    if let Some(error) = response.error {
-        return Err(format!("校验受保护核心：{error}"));
-    }
-    Ok(())
+    crate::core::package::cancelled(cancel).map_err(Interrupted)?;
+    exchange(channel, &Request::CoreFinish)
+        .await
+        .map_err(Transport)
 }
 
 #[cfg(test)]

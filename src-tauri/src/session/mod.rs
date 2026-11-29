@@ -63,6 +63,11 @@ pub struct Snapshot {
     pub phase: String,
     pub authorization_stage: Option<crate::platform::authorization::Stage>,
 }
+struct Applied {
+    operation_id: u64,
+    input: crate::profile::ConnectionInput,
+}
+
 pub struct SessionService {
     pub engine: Arc<CoreService>,
     pub store: Arc<SettingsStore>,
@@ -71,7 +76,7 @@ pub struct SessionService {
     wake: Arc<tokio::sync::Notify>,
     intent: Mutex<Intent>,
     tunnel: tunnel::Tunnel,
-    applied: Mutex<Option<crate::profile::ConnectionInput>>,
+    applied: Arc<Mutex<Option<Applied>>>,
     target: Mutex<Option<crate::profile::NodeSummary>>,
 }
 fn missing_restore_config(s: &settings::Settings) -> bool {
@@ -81,12 +86,20 @@ fn missing_restore_config(s: &settings::Settings) -> bool {
 }
 impl SessionService {
     pub fn new(engine: Arc<CoreService>, wake: Arc<tokio::sync::Notify>) -> Arc<Self> {
+        let applied = Arc::new(Mutex::new(None::<Applied>));
+        let stopped = applied.clone();
         Arc::new(Self {
-            tunnel: tunnel::Tunnel::with_occupation(
+            tunnel: tunnel::Tunnel::with_network_busy(
                 engine.store.root.clone(),
-                engine.runtime.network_occupation(),
+                engine.runtime.network_busy_signal(),
+                move |through| {
+                    let mut applied = stopped.lock().unwrap();
+                    if applied.as_ref().is_some_and(|a| a.operation_id <= through) {
+                        applied.take();
+                    }
+                },
             ),
-            applied: Mutex::new(None),
+            applied,
             target: Mutex::new(None),
             store: engine.store.clone(),
             runtime: engine.runtime.clone(),
@@ -123,7 +136,8 @@ impl SessionService {
         let core = self.engine.snapshot();
         let busy = self.gate.runtime_busy() || self.gate.closing() || !core.initialized;
         let restore = self.intent.lock().unwrap().restore;
-        let applied = self.applied.lock().unwrap();
+        let applied_guard = self.applied.lock().unwrap();
+        let applied = applied_guard.as_ref().map(|a| &a.input);
         let catalog_node = applied.as_ref().and_then(|input| {
             settings
                 .profile
@@ -162,7 +176,7 @@ impl SessionService {
                 },
             can_stop: !self.gate.closing()
                 && !self.gate.stopping()
-                && (self.tunnel.occupied()
+                && (self.tunnel.network_busy()
                     || r.pid.is_some()
                     || r.cleanup_pending
                     || r.status == "starting"
@@ -214,12 +228,8 @@ impl SessionService {
             },
             running_bypass: generated && tunnel.running_bypass,
             pending_changes: r.pid.is_some()
-                && desired
-                    .as_ref()
-                    .map(crate::profile::ConnectionInput::fingerprint)
-                    != applied
-                        .as_ref()
-                        .map(crate::profile::ConnectionInput::fingerprint),
+                && desired.as_ref().map(|input| input.fingerprint())
+                    != applied.as_ref().map(|input| input.fingerprint()),
             phase: if self.gate.stopping() {
                 "stopping".into()
             } else if generated {
@@ -243,6 +253,7 @@ impl SessionService {
         let op = self.gate.begin(Kind::Selection)?;
         let _files = self.gate.begin(Kind::CoreFetch)?;
         self.ensure_stopped()?;
+        self.shutdown()?;
         let backup = self.store.backup_reset()?;
         self.invalidate_restore();
         self.runtime.clear_error();
@@ -269,10 +280,14 @@ impl SessionService {
                 .report("自动恢复已取消：必需核心准备被取消".into());
         }
     }
-    pub fn stop_internal(&self) -> Result<(), String> {
+    pub fn shutdown(&self) -> Result<(), String> {
         self.invalidate_restore();
         self.tunnel.close()?;
+        self.finish_stopped()
+    }
+    fn finish_stopped(&self) -> Result<(), String> {
         self.applied.lock().unwrap().take();
+        self.target.lock().unwrap().take();
         self.runtime.stop()?;
         crate::profile::config::remove_generated(&self.store.root)
     }
@@ -287,21 +302,6 @@ impl SessionService {
             Ok(())
         }
     }
-    pub fn mode(
-        &self,
-        mode: crate::profile::Mode,
-        expected: u64,
-    ) -> Result<crate::profile::service::Snapshot, String> {
-        let _op = self.gate.begin(Kind::Selection)?;
-        self.ensure_stopped()?;
-        self.invalidate_restore();
-        let s = self.store.change_mode(expected, mode, false, None)?;
-        Ok(crate::profile::service::Snapshot {
-            revision: s.nodes_revision,
-            routing_revision: s.routing_revision,
-            profile: s.profile.public(),
-        })
-    }
     pub fn switch_mode(
         &self,
         mode: crate::profile::Mode,
@@ -311,6 +311,13 @@ impl SessionService {
         let saved = self.store.snapshot();
         if saved.nodes_revision != expected {
             return Err("节点或模式已改变，请重新确认".into());
+        }
+        if saved.profile.mode == mode {
+            return Ok(crate::profile::service::Snapshot {
+                revision: saved.nodes_revision,
+                routing_revision: saved.routing_revision,
+                profile: saved.profile.public(),
+            });
         }
         let managed = mode == crate::profile::Mode::Generated && !saved.managed();
         if managed {
@@ -324,7 +331,7 @@ impl SessionService {
         self.invalidate_restore();
         // A failed intent write must still stop the real network, as with explicit Stop.
         let intent = self.store.resume(false);
-        self.stop_internal()?;
+        self.shutdown()?;
         intent?;
         package::cancelled(&op.cancel)?;
         self.ensure_stopped()?;
@@ -541,6 +548,7 @@ impl SessionService {
                         .unwrap()
                         .as_ref()
                         .ok_or("当前连接信息缺失")?
+                        .input
                         .core_version
                         .clone()
                 } else {
@@ -636,12 +644,18 @@ impl SessionService {
         }
         self.tunnel.prepare_core(&input.core_version, &op.cancel)?;
         let expected = if saved.managed.trial.is_some() && allow_core_rollback {
-            self.store
-                .core(saved.core_revision, |s| {
-                    s.managed.trial = Some(Trial::Starting);
-                    Ok(())
-                })?
-                .core_revision
+            match self.store.core(saved.core_revision, |s| {
+                s.managed.trial = Some(Trial::Starting);
+                Ok(())
+            }) {
+                Ok(saved) => saved.core_revision,
+                Err(error) => {
+                    let cleanup = self.tunnel.close();
+                    return Err(format!(
+                        "启动试用状态保存失败：{error}；停止结果：{cleanup:?}"
+                    ));
+                }
+            }
         } else {
             saved.core_revision
         };
@@ -665,7 +679,7 @@ impl SessionService {
                 && !op.cancel.load(Ordering::Acquire)
                 && !self.gate.closing()
             {
-                self.tunnel.stop()?;
+                self.tunnel.stop_connection()?;
                 if self.engine.rollback(&error, &op.cancel)? {
                     let previous = self.store.snapshot();
                     input.core_version = previous
@@ -702,7 +716,13 @@ impl SessionService {
                 input.node.name
             ),
         );
-        *self.applied.lock().unwrap() = Some(input);
+        let mut applied = self.applied.lock().unwrap();
+        let actual = self.tunnel.status();
+        *applied = (actual.phase == tunnel::Phase::Running && actual.runtime.pid.is_some())
+            .then_some(Applied {
+                operation_id: actual.operation_id,
+                input,
+            });
         Ok(())
     }
     fn apply_owned(&self, op: &Operation) -> Result<(), String> {
@@ -713,7 +733,8 @@ impl SessionService {
             .applied
             .lock()
             .unwrap()
-            .clone()
+            .as_ref()
+            .map(|a| a.input.clone())
             .ok_or("当前连接信息缺失")?;
         if !self
             .store
@@ -732,7 +753,7 @@ impl SessionService {
     pub fn activity(&self, query: crate::activity::Query) -> Result<crate::activity::Page, String> {
         query.validate()?;
         if self.store.snapshot().profile.mode != crate::profile::Mode::Generated
-            || !self.tunnel.occupied()
+            || self.tunnel.status().phase != tunnel::Phase::Running
         {
             return Ok(crate::activity::Page {
                 summary: crate::activity::Summary {
@@ -895,7 +916,7 @@ impl SessionService {
             .lock()
             .unwrap()
             .as_ref()
-            .is_some_and(|input| input.node.origin.belongs_to(&id))
+            .is_some_and(|a| a.input.node.origin.belongs_to(&id))
             && snapshot.pid.is_some();
         if in_use {
             if !disconnect || self.tunnel.status().session_id != session_id {
@@ -903,7 +924,8 @@ impl SessionService {
             }
             self.invalidate_restore();
             let saved = self.store.resume(false);
-            self.stop_internal()?;
+            self.tunnel.disconnect()?;
+            self.finish_stopped()?;
             saved?;
             self.ensure_stopped()?;
         }
@@ -925,11 +947,7 @@ impl SessionService {
         if self.gate.runtime_other(op.id) {
             self.gate.wait_runtime(op.id)?;
         }
-        let stopped = self.tunnel.close().and_then(|_| {
-            self.applied.lock().unwrap().take();
-            self.runtime.stop()?;
-            crate::profile::config::remove_generated(&self.store.root)
-        });
+        let stopped = self.tunnel.disconnect().and_then(|_| self.finish_stopped());
         if let Err(e) = saved {
             return Err(format!(
                 "恢复状态保存失败，下次启动仍可能恢复：{e}；实际停止结果：{stopped:?}"
@@ -1046,12 +1064,13 @@ impl SessionService {
 }
 impl Drop for SessionService {
     fn drop(&mut self) {
-        let _ = self.stop_internal();
+        let _ = self.shutdown();
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use super::Applied;
     #[test]
     fn refreshed_parameters_are_separate_from_applied_settings_and_removed_nodes_cannot_apply() {
         let root = std::env::temp_dir().join(format!(
@@ -1072,7 +1091,10 @@ mod tests {
             .session
             .connection_for(&initial, initial.profile.nodes[0].clone(), "1.14.4".into())
             .unwrap();
-        *app.session.applied.lock().unwrap() = Some(input.clone());
+        *app.session.applied.lock().unwrap() = Some(Applied {
+            operation_id: 0,
+            input: input.clone(),
+        });
         assert_eq!(app.session.snapshot().running_node_state, "current");
         app.store
             .profile(initial.nodes_revision, |p| {

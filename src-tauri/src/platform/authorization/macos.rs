@@ -4,7 +4,7 @@ pub use legacy::prepare;
 use std::{ffi::c_void, os::fd::AsRawFd, path::PathBuf};
 const AUTHORIZE: &str = r#"on run argv
     set command to "exec " & quoted form of item 1 of argv & " --network-worker " & quoted form of item 2 of argv & " " & quoted form of item 3 of argv
-    do shell script command with administrator privileges with prompt "Sing Shell 需要管理员权限来建立 TUN 网络；断开后释放网络并退出。"
+    do shell script command with administrator privileges with prompt "Sing Shell 需要管理员权限来建立 TUN 网络；断开后释放网络。"
 end run"#;
 pub fn launcher(executable: &std::path::Path, endpoint: &std::path::Path) -> std::process::Command {
     let mut command = std::process::Command::new("/usr/bin/osascript");
@@ -201,9 +201,13 @@ mod tests {
     #[test]
     fn authorization_quotes_arguments_without_running_shell_text_from_paths() {
         let path = "/tmp/a b'\"; $(exit 71) `exit 72`\ncontrol.sock";
+        let script = AUTHORIZE.replace(" with administrator privileges with prompt \"Sing Shell 需要管理员权限来建立 TUN 网络；断开后释放网络。\"", " without altering line endings");
+        assert!(!script.contains("with administrator privileges"));
         let output = std::process::Command::new("/usr/bin/osascript")
-            .args(["-e", &AUTHORIZE.replace(" with administrator privileges with prompt \"Sing Shell 需要管理员权限来建立 TUN 网络；断开后释放网络并退出。\"", " without altering line endings")])
-            .args(["/bin/echo", path, "123"]).output().unwrap();
+            .args(["-e", &script])
+            .args(["/bin/echo", path, "123"])
+            .output()
+            .unwrap();
         assert!(
             output.status.success(),
             "{}",

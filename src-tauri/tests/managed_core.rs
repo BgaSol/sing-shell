@@ -842,16 +842,16 @@ fn preparation_io_failure_is_local_and_preserves_selected_core() {
 }
 
 #[test]
-fn network_occupation_and_core_file_tasks_prevent_adoption_and_reset() {
+fn network_busy_signal_and_core_file_tasks_prevent_adoption_and_reset() {
     let d = Directory::new();
     let core = TestCore::open(d.0.join("data")).unwrap();
     prepare(&core, &d, "1.14.4", Origin::Required);
-    core.runtime.network_owned(true);
+    core.runtime.network_busy(true);
     assert_eq!(
         core.core.try_adopt().unwrap(),
         sing_shell::core::Adoption::Deferred
     );
-    core.runtime.network_owned(false);
+    core.runtime.network_busy(false);
     let files = core
         .core
         .gate

@@ -142,9 +142,9 @@ fn deletion_cannot_race_a_start_or_an_authorized_connection() {
     let starting = gate.begin(sing_shell::app::Kind::Runtime).unwrap();
     assert!(service.delete(id.clone(), revision).is_err());
     drop(starting);
-    runtime.network_owned(true);
+    runtime.network_busy(true);
     assert!(service.delete(id.clone(), revision).is_err());
-    runtime.network_owned(false);
+    runtime.network_busy(false);
     assert!(service.delete(id, revision).is_ok());
     drop(service);
     drop(store);
