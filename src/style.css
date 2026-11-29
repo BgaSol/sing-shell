@@ -22,6 +22,7 @@
   --focus: #5346a6;
   --input: #fffef5;
   --radius: 7px;
+  --sidebar-width: 144px;
   color: var(--ink);
   background: var(--ground);
 }
@@ -148,18 +149,13 @@ a {
 .icon {
   width: 17px;
   height: 17px;
+  display: block;
   fill: none;
   stroke: currentColor;
   stroke-width: 2.25;
   stroke-linecap: round;
   stroke-linejoin: round;
   flex-shrink: 0;
-}
-.icon-definitions {
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
 }
 h1,
 h2,
@@ -192,37 +188,42 @@ button,
   font-variant-numeric: tabular-nums;
 }
 #app-shell {
+  container-type: inline-size;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   height: 100dvh;
 }
 .topbar {
-  min-height: 48px;
-  display: flex;
-  align-items: stretch;
+  display: grid;
+  grid-template-columns: var(--traffic-light-space, 0px) var(--sidebar-width) minmax(0, 1fr) auto auto;
+  grid-template-rows: 48px auto auto;
   border-bottom: 2px solid var(--line);
   background: var(--paper);
 }
 .app-identity {
-  width: 144px;
-  flex-shrink: 0;
-  position: relative;
+  grid-column: 2;
+  grid-row: 1;
   background: var(--side);
   border-right: 2px solid var(--line);
 }
 .app-brand {
-  min-height: 46px;
+  height: 48px;
   display: flex;
   align-items: center;
   gap: 7px;
   padding: 0 12px;
   user-select: none;
 }
+.app-brand strong {
+  font-size: 13px;
+  white-space: nowrap;
+}
 .connection-bar {
-  flex: 1;
+  grid-column: 3;
+  grid-row: 1;
   min-width: 0;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 10px;
   padding: 6px 12px;
@@ -252,8 +253,17 @@ button,
   flex: 1;
   min-width: 12px;
 }
-.topbar-connection-settings {
-  display: contents;
+.topbar-operations {
+  grid-column: 4;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 6px 12px 6px 0;
+}
+.topbar-operations .actions {
+  flex-wrap: nowrap;
 }
 .topbar-ipv4 {
   display: inline-flex;
@@ -262,11 +272,16 @@ button,
   white-space: nowrap;
   font-size: 12px;
 }
+.topbar-feedback {
+  grid-column: 3 / 5;
+  grid-row: 2;
+  min-width: 0;
+  padding: 0 12px;
+}
 .topbar-setting-result {
-  order: 1;
-  flex-basis: 100%;
   color: var(--muted);
   font-size: 12px;
+  padding-bottom: 6px;
 }
 .topbar-setting-result:empty {
   display: none;
@@ -283,12 +298,14 @@ button,
   color: var(--green);
 }
 .window-controls {
+  grid-column: 5;
+  grid-row: 1;
   display: flex;
   border-left: 2px solid var(--line);
 }
 .window-controls button {
   width: 38px;
-  min-height: 46px;
+  height: 48px;
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -303,20 +320,14 @@ button,
   height: 13px;
 }
 .macos .topbar {
-  padding-left: 82px;
+  --traffic-light-space: 82px;
 }
 .macos .window-controls {
   display: none;
 }
-.macos .app-identity {
-  width: 125px;
-}
-.macos .app-layout {
-  grid-template-columns: 144px minmax(0, 1fr);
-}
 .app-layout {
   display: grid;
-  grid-template-columns: 144px minmax(0, 1fr);
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   min-height: 0;
 }
 .sidebar {
@@ -903,11 +914,8 @@ input[type="file"]::file-selector-button {
   border-color: var(--error) !important;
 }
 @media (max-width: 760px) {
-  .app-layout {
-    grid-template-columns: 116px minmax(0, 1fr);
-  }
-  .app-identity {
-    width: 116px;
+  :root {
+    --sidebar-width: 116px;
   }
   .app-identity strong {
     font-size: 12px;
@@ -959,6 +967,21 @@ input[type="file"]::file-selector-button {
   .mirror-row input[type="url"] {
     grid-row: 2;
     grid-column: 2/-1;
+  }
+}
+@container (max-width: 60rem) {
+  .topbar-operations {
+    grid-column: 2 / 6;
+    grid-row: 2;
+    flex-wrap: wrap;
+    padding: 6px 12px;
+  }
+  .topbar-operations .actions {
+    flex-wrap: wrap;
+  }
+  .topbar-feedback {
+    grid-column: 2 / 6;
+    grid-row: 3;
   }
 }
 @media (pointer: coarse) {
