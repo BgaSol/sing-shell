@@ -109,6 +109,8 @@ class Element {
       .some((s) =>
         s === "[hidden]"
           ? this.hidden
+          : s === "[data-copyable]"
+            ? this.attributes.has("data-copyable")
           : s.startsWith(".")
             ? this.classList.contains(s.slice(1))
             : s === "button:not(.routing-grip)"
@@ -451,6 +453,16 @@ test("fixed-row pointer and keyboard events never enter the sortable list", () =
   }
   assert.equal(s.elements.get("policy-list").captured, undefined);
   assert.equal(s.frames.size, 0);
+  assert.equal(s.writes.length, 0);
+});
+
+test("copyable error text never starts a pointer reorder", () => {
+  const s = setup([policy("a"), policy("b")]);
+  const list = s.elements.get("policy-list");
+  const issue = list.querySelector(".routing-row-error");
+  assert.equal(issue.getAttribute("data-copyable"), "");
+  issue.fire("pointerdown", { button: 0, isPrimary: true, pointerId: 1, pointerType: "mouse", clientX: 40, clientY: 20 });
+  assert.equal(list.captured, undefined);
   assert.equal(s.writes.length, 0);
 });
 

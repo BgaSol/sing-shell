@@ -33,6 +33,17 @@
 body {
   margin: 0;
   overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  overscroll-behavior: none;
+}
+input,
+textarea,
+[contenteditable="true"],
+[contenteditable="plaintext-only"],
+[data-copyable] {
+  -webkit-user-select: text;
+  user-select: text;
 }
 [hidden] {
   display: none !important;

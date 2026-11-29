@@ -1,6 +1,6 @@
 import { connectionReady } from "./session-model";
 import { core, type Snapshot, type NodeSummary } from "./api";
-import { el, element, button, empty } from "./dom";
+import { el, element, button, empty, copyable } from "./dom";
 import { importNodes } from "./node-import";
 import type { Modal } from "./modal";
 import { createSubscriptions } from "./node-subscriptions";
@@ -93,10 +93,12 @@ export function createNodes(
       modal.content.append(label);
     }
     modal.content.append(
-      el(
-        "p",
-        "hint",
-        `${node.protocol.toUpperCase()} · ${node.server}:${node.port}`,
+      copyable(
+        el(
+          "p",
+          "hint",
+          `${node.protocol.toUpperCase()} · ${node.server}:${node.port}`,
+        ),
       ),
     );
     const save = async () => {
@@ -318,7 +320,7 @@ export function createNodes(
       else if (!current && s.settings.profile.selectedNode === node.id)
         title.append(el("span", "tag", "下次连接"));
       const meta = el("div", "row-meta");
-      meta.append(el("span", "", `${node.server}:${node.port}`));
+      meta.append(copyable(el("span", "", `${node.server}:${node.port}`)));
       if (source === "all")
         meta.append(el("span", "tag", sourceName(node, profile)));
       node.tags.forEach((t) => meta.append(el("span", "tag", t)));

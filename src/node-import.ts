@@ -1,5 +1,5 @@
 import { core } from "./api";
-import { el, button } from "./dom";
+import { el, button, copyable } from "./dom";
 import { readNodeFile } from "./import-file";
 import type { Modal } from "./modal";
 
@@ -98,10 +98,12 @@ export async function importNodes(
         details.open = failures > 0;
         details.append(el("summary", "", "查看导入明细"));
         for (const item of value.items) {
-          const row = el(
-            "div",
-            "preview-line",
-            `第 ${item.line} 行 · ${item.error ?? (item.duplicate ? "重复，跳过" : (item.node?.name ?? "无法识别"))}`,
+          const row = copyable(
+            el(
+              "div",
+              "preview-line",
+              `第 ${item.line} 行 · ${item.error ?? (item.duplicate ? "重复，跳过" : (item.node?.name ?? "无法识别"))}`,
+            ),
           );
           row.dataset.error = String(!!item.error);
           details.append(row);

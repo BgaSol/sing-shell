@@ -12,6 +12,7 @@ import { createConnectionSettings } from "./connection-settings";
 import { createSettings } from "./settings";
 import { createDesktop } from "./desktop";
 import { initializeWindow } from "./window";
+import { initializeInteractions } from "./interaction";
 const modal = new Modal();
 let page = "nodes",
   ready = false,
@@ -27,9 +28,10 @@ const shell = createShell(
   beforeNetwork,
   (target) => void navigate(target),
 );
+const interactions = initializeInteractions(shell.error);
 const nodes = createNodes(modal, changed, shell.error, beforeNetwork);
 const routing = createRouting(modal, changed, shell.error);
-const activity = createActivity();
+const activity = createActivity(interactions.clear);
 const connection = createConnectionSettings(changed);
 const settings = createSettings(modal, changed, shell.error);
 const desktop = createDesktop(navigate, async () => {
@@ -51,6 +53,7 @@ async function navigate(target: string) {
   )
     return;
   if (!(await modal.mayLeave())) return;
+  interactions.clear();
   routing.cancelInteraction();
   page = target;
   for (const name of ["nodes", "routing", "activity", "settings"]) {

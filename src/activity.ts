@@ -1,6 +1,6 @@
 import "./activity.css";
 import { core, type Snapshot, type Connection, type SessionEvent } from "./api";
-import { element, el, bytes, icon } from "./dom";
+import { element, el, bytes, icon, copyable } from "./dom";
 import {
   ActivityReader,
   activityNotice,
@@ -19,7 +19,7 @@ function createConnectionRow() {
   const target = el("span", "connection-target");
   const dot = el("span", "connection-dot");
   dot.setAttribute("aria-hidden", "true");
-  const name = el("span", "connection-name");
+  const name = copyable(el("span", "connection-name"));
   target.append(dot, name);
   const protocol = el("span", "connection-protocol");
   const upload = el("span", "connection-byte connection-upload");
@@ -27,7 +27,9 @@ function createConnectionRow() {
   const chevron = icon("down");
   chevron.classList.add("connection-chevron");
   heading.append(target, protocol, upload, download, chevron);
-  const detail = el("dl");
+  const detail = copyable(el("dl"));
+  detail.tabIndex = 0;
+  detail.setAttribute("aria-label", "连接详情");
   const fields = [
     "目标",
     "连接方式",
@@ -85,7 +87,7 @@ function createConnectionRow() {
   };
 }
 
-export function createActivity() {
+export function createActivity(clearCopyMenu: () => void) {
   let visible = false;
   let view: "connections" | "logs" = "connections";
   let context: "disconnected" | "external" | "connected" = "disconnected";
@@ -252,7 +254,7 @@ export function createActivity() {
         const eventList = element("event-list");
         eventList.replaceChildren();
         for (const event of events.slice(-50).reverse()) {
-          const row = el("div", "event");
+          const row = copyable(el("div", "event"));
           row.append(
             el("span", "", new Date(event.at).toLocaleTimeString()),
             document.createTextNode(
@@ -278,6 +280,7 @@ export function createActivity() {
 
   function setView(next: typeof view) {
     if (next === view) return;
+    clearCopyMenu();
     view = next;
     element("activity-connections-view").hidden = view !== "connections";
     element("activity-logs-view").hidden = view !== "logs";

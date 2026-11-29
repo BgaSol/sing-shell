@@ -1,6 +1,6 @@
 # 架构
 
-技术栈为 Tauri 2 / Rust、TypeScript 原生 DOM / Vite，不增加生产依赖、数据库、UI 框架、通用任务平台或后台服务。sing-box 是独立子进程，负责协议、配置语义、DNS、路由与转发。
+技术栈为 Tauri 2 / Rust、TypeScript 原生 DOM / Vite，不增加数据库、UI 框架、通用任务平台或后台服务。桌面交互使用 prevent-default 控制浏览器快捷键、官方 clipboard-manager 写入用户主动复制的纯文本；输入编辑仍由 WebView 负责。sing-box 是独立子进程，负责协议、配置语义、DNS、路由与转发。
 
 ## 所有权与业务链路
 
@@ -34,6 +34,8 @@ controller.rs 独占控制线程、通道与关闭意图，以 Absent/Opening/Re
 entry.rs 在身份握手后取得 Lease，再发送 Owned 或有界 Rejected 启动应答；Busy 不等于本实例的残留。新 Owned 会话先通过 Stop 完成正式/解析残留和目录恢复，再允许 CoreBegin/Start。停止、失败和退出共用 worker 的 release_connection，清理成功后释放实际上下文和日志密钥副本；失败保留原资源供重试。SessionService 明确普通断开与 shutdown，兼容配置导入和返回 TUN 的 use_tun 统一编排上下文转换，退出/更新统一由 lifecycle 调用 shutdown；最终关闭和析构不重新提权。
 
 ## 状态与前端
+
+desktop/webview.rs 独占主窗口创建和浏览器快捷键配置，读取平台合并后的 main 配置并约束顶层导航/新窗口；实例租约取得及 Application/Smoke 管理完成后才创建窗口。interaction.ts 独占应用级选择、全选、上下文菜单、纯文本复制和默认拖放抑制，内容创建处用 data-copyable 声明公开阅读区域。菜单在同一入口串行创建，以代次使旧回调失效，保留单份文本快照和有界原生资源；日志不再单独注册 document-copy，仍独占跟随/暂停。window.ts 只管理自绘窗口按钮，desktop.ts 继续拥有退出预检。
 
 四页为节点、分流、活动、设置，设置为连续单页。main.ts 只装配，settings.ts 组合启动、更新及原始配置兼容模块，shell.ts 只管理顶部连接与全局反馈；connection-settings.ts 管理全局 IPv4 保存。api.ts/ contracts.ts 分开公开 IPC 与类型，app-state.ts 独占配置读取合并。写中触发刷新会强制再读，旧响应不能覆盖写后结果；轻量会话携带修订，变化才读取配置。活动和日志按当前视图与窗口可见性读取。Logs 在 Rust 统一处理 UTF-8、ANSI 和可见文本脱敏，只存有限色名的文字片段；原始 stdout capture 与展示隔离。前端日志读取和 DOM 独立于连接/会话事件，复用主时钟，代次失效丢弃迟到页，暂停不继续拉取。
 

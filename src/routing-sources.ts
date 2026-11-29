@@ -1,5 +1,5 @@
 import { core, type Policy, type RuleSource } from "./api";
-import { el, button } from "./dom";
+import { el, button, copyable } from "./dom";
 import type { Modal } from "./modal";
 import { routingSwitch } from "./routing-controls";
 
@@ -14,10 +14,10 @@ export function createRoutingSources(
   function createDetail(id: string) {
     let localError = "";
     const body = el("div", "routing-source"),
-      origin = el("p", "hint"),
-      version = el("p", "hint"),
+      origin = copyable(el("p", "hint")),
+      version = copyable(el("p", "hint")),
       status = el("p", "hint"),
-      issue = el("p", "routing-field-error"),
+      issue = copyable(el("p", "routing-field-error")),
       period = el("select");
     const autoControl = routingSwitch("自动更新", `${id} 自动更新`, () =>
         preference(),

@@ -7,6 +7,7 @@ use std::sync::{
 use tauri::{Emitter, Manager};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 mod tray;
+pub mod webview;
 use tray::Tray;
 
 #[derive(Default)]
