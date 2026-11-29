@@ -87,6 +87,10 @@ class Element {
       this.children.push(node);
     }
   }
+  replaceChildren(...nodes) {
+    this.textContent = "";
+    this.append(...nodes);
+  }
   insertBefore(node, before) {
     node.remove();
     node.parentElement = this;

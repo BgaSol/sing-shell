@@ -129,6 +129,12 @@ fn smoke_failure(handle: &tauri::AppHandle, app: &App, error: impl ToString) {
     handle.exit(1);
 }
 fn smoke_close(handle: &tauri::AppHandle, app: &App) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    {
+        let window = handle.get_webview_window("main").ok_or("主窗口缺失")?;
+        let metrics = sing_shell::desktop::traffic_lights(&window)?;
+        eprintln!("Sing Shell native titlebar: {metrics}");
+    }
     if app.store.error().is_none() {
         app.store.background_notice()?;
     }
@@ -219,6 +225,13 @@ fn smoke_finish(native: &tauri::AppHandle, app: &App, intercepted: bool) -> Resu
             .get(&Component::App)
             .is_some_and(|i| i.phase == "ready");
     let report = serde_json::json!({"desktopError":desktop.error,"trayMenu":tray_menu,"completed":true,"frontendReady":true,"closeRequestIntercepted":intercepted,"restoredPid":app.runtime.snapshot().pid,"reactivated":smoke.restore && desktop.visible,"installThroughLifecycle":install,"loginSource":std::env::args_os().any(|a|a=="--login-start"),"restartArgsNormalized":!native.env().args_os.iter().any(|a|a=="--login-start"),"draftRetained":app.dirty.load(Ordering::Acquire),"trayAvailable":desktop.tray_available,"backgroundFallback":!cfg!(target_os="linux") && !desktop.tray_available,"loginIO":true,"loginRegistration":login_registration,"version":native.package_info().version.to_string(),"target":sing_shell::TARGET,"settings":app.store.snapshot().public(),"storageError":app.store.error()});
+    #[cfg(target_os = "macos")]
+    let report = {
+        let window = native.get_webview_window("main").ok_or("主窗口缺失")?;
+        let mut report = report;
+        report["windowControls"] = sing_shell::desktop::traffic_lights(&window)?;
+        report
+    };
     std::fs::write(
         smoke.directory.join("smoke-result.json"),
         report.to_string(),

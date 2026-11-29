@@ -2,7 +2,7 @@ import "./style.css";
 import { listen } from "@tauri-apps/api/event";
 import { core, type Snapshot } from "./api";
 import { ConfigurationReader } from "./app-state";
-import { element } from "./dom";
+import { element, mountIcons } from "./dom";
 import { Modal } from "./modal";
 import { createShell } from "./shell";
 import { createNodes } from "./nodes";
@@ -13,6 +13,7 @@ import { createSettings } from "./settings";
 import { createDesktop } from "./desktop";
 import { initializeWindow } from "./window";
 import { initializeInteractions } from "./interaction";
+mountIcons();
 const modal = new Modal();
 let page = "nodes",
   ready = false,

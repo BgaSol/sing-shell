@@ -6,6 +6,8 @@ mod command;
 pub mod dns;
 #[cfg(target_os = "macos")]
 pub mod macos_bundle;
+#[cfg(target_os = "macos")]
+pub mod macos_window;
 pub mod network;
 
 #[cfg(windows)]

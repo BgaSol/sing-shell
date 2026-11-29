@@ -6,6 +6,9 @@ const appVersion = JSON.parse(
 ).version;
 function bootstrap(appVersion) {
   window.__SING_SHELL_FIXTURE__ = true;
+  document.documentElement.classList.toggle(
+    "macos", new URLSearchParams(location.search).get("platform") === "mac",
+  );
   const logStarted = Date.now();
   const clone = (value) => structuredClone(value);
   const scenario = new URLSearchParams(location.search).get("routingScenario");

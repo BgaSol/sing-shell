@@ -6,6 +6,7 @@
   <pre id="results" role="status">正在检查真实页面…</pre>
   <div id="preview" style="overflow: auto"></div>
   <script type="module">
+    import { icon, mountIcons } from "/dom.ts";
     const results = document.querySelector("#results"),
       passed = [];
     const cases = [
@@ -15,8 +16,11 @@
       ["断点右侧", 761, 560],
       ["高窗口", 1280, 900],
       ["放大文字", 960, 720, "large"],
+      ["窄窗口放大文字", 620, 560, "large"],
       ["兼容配置", 620, 560, "raw"],
       ["macOS 留白", 620, 560, "mac"],
+      ["macOS 默认", 960, 720, "mac"],
+      ["macOS 放大文字", 960, 720, "mac-large"],
     ];
     const assert = (ok, message) => {
       if (!ok) throw Error(message);
@@ -28,7 +32,7 @@
         frame.width = width;
         frame.height = height;
         frame.style.border = "0";
-        frame.src = variant === "raw" ? "/?routingScenario=readonly" : "/";
+        frame.src = variant === "raw" ? "/?routingScenario=readonly" : variant?.startsWith("mac") ? "/?platform=mac" : "/";
         const loaded = new Promise((resolve) => (frame.onload = resolve));
         document.querySelector("#preview").replaceChildren(frame);
         await loaded;
@@ -46,8 +50,7 @@
             doc.querySelector("#nodes-count")?.textContent &&
             doc.querySelector("#login-status")?.textContent === "未开启",
         );
-        if (variant === "large") doc.documentElement.style.fontSize = "20px";
-        if (variant === "mac") doc.documentElement.classList.add("macos");
+        if (variant?.includes("large")) doc.documentElement.style.fontSize = "20px";
         doc.querySelector("#nav-settings").click();
         await until(() => !doc.querySelector("#settings-panel").hidden);
         assert(
@@ -75,6 +78,69 @@
         const box = (element) => element.getBoundingClientRect();
         const main = doc.querySelector("main"),
           topbar = doc.querySelector(".topbar");
+        const checkIcons = async () => {
+          mountIcons(doc);
+          mountIcons(doc);
+          const icons = [...doc.querySelectorAll("svg.icon")];
+          assert(icons.length > 0, `${name}：没有生成图标`);
+          for (const icon of icons) {
+            assert(
+              icon.getAttribute("viewBox") === "0 0 24 24",
+              `${name}：图标缺少统一 viewBox`,
+            );
+            assert(
+              icon.getAttribute("focusable") === "false",
+              `${name}：图标未标记为不可聚焦`,
+            );
+            assert(icon.children.length > 0, `${name}：图标没有图形`);
+          }
+          assert(
+            !doc.querySelector("svg.icon use"),
+            `${name}：仍有未收敛的 symbol 图标`,
+          );
+          const controls = doc.querySelector(".window-controls");
+          assert(controls.children.length === 3, `${name}：窗口按钮数量错误`);
+          const initialTop = box(controls).top;
+          const brandTop = box(doc.querySelector(".app-brand")).top;
+          const savedFeedback = doc.querySelector("#connection-settings-result").textContent;
+          doc.querySelector("#connection-settings-result").textContent =
+            "已保存，下次连接或应用并重连后生效；状态刷新失败：请重试。".repeat(5);
+          assert(
+            Math.abs(box(controls).top - initialTop) <= 1,
+            `${name}：反馈行推动了窗口按钮`,
+          );
+          assert(box(doc.querySelector(".app-brand")).top === brandTop, `${name}：反馈推动品牌`);
+          checkLayout();
+          doc.querySelector("#connection-settings-result").textContent = savedFeedback;
+          const gallery = doc.createElement("div");
+          gallery.style.cssText = "position:fixed;left:0;top:100px;display:flex";
+          doc.body.append(gallery);
+          for (const name of ["close", "minimize", "maximize", "restore", "network", "settings", "log", "core", "play", "stop", "edit", "remove", "up", "down", "grip"]) {
+            const svg = icon(name);
+            gallery.append(svg);
+            const b = svg.getBBox(), half = 2.25 / 2;
+            assert(b.x >= half && b.y >= half && b.x + b.width <= 24-half && b.y + b.height <= 24-half, `${name}：描边被 viewBox 裁切`);
+            if (["close", "minimize", "maximize", "restore"].includes(name))
+              assert(Math.abs(b.x+b.width/2-12)<0.01 && Math.abs(b.y+b.height/2-12)<0.01, `${name}：图形中心不对称`);
+            svg.remove();
+          }
+          gallery.remove();
+          for (const button of controls.querySelectorAll("button")) {
+            if (!button.getClientRects().length) continue;
+            const svg = button.querySelector("svg"), b = box(button), s = box(svg);
+            assert(Math.abs(b.x+b.width/2-s.x-s.width/2)<=1 && Math.abs(b.y+b.height/2-s.y-s.height/2)<=1, `${name}：窗口图标未居中`);
+          }
+          doc.querySelector("#nav-nodes").click();
+          await until(() => !doc.querySelector("#nodes-panel").hidden);
+          doc.querySelector("#import-nodes").click();
+          await until(() => doc.querySelector("#workspace-modal").open);
+          const close = doc.querySelector("#modal-close"), b = box(close), s = box(close.querySelector("svg"));
+          assert(s.width > 0 && Math.abs(b.x+b.width/2-s.x-s.width/2)<=1 && Math.abs(b.y+b.height/2-s.y-s.height/2)<=1, `${name}：弹窗关闭图标未居中`);
+          close.click();
+          await until(() => !doc.querySelector("#workspace-modal").open);
+          doc.querySelector("#nav-settings").click();
+          await until(() => !doc.querySelector("#settings-panel").hidden);
+        };
         const checkLayout = () => {
           assert(
             main.scrollWidth <= main.clientWidth,
@@ -138,7 +204,14 @@
           );
           summary.click();
         }
+        await checkIcons();
         checkLayout();
+        assert(Math.abs(box(doc.querySelector(".sidebar")).width-(width<=760?116:144))<=1, `${name}：平台侧栏宽度错误`);
+        const start = doc.querySelector("#start"), stop = doc.querySelector("#stop"), apply = doc.querySelector("#apply-connection");
+        const hidden = [start.hidden, stop.hidden, apply.hidden];
+        start.hidden=true; stop.hidden=false; apply.hidden=false;
+        checkLayout();
+        [start.hidden, stop.hidden, apply.hidden]=hidden;
         main.scrollTop = main.scrollHeight;
         assert(
           box(doc.querySelector("#quit-app")).bottom <= box(main).bottom,
