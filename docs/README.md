@@ -9,6 +9,7 @@
 - [软件更新](features/updates.md)：自动检查、下载网络、签名安装和受管核心
 - [图标与界面](features/appearance.md)：贝壳标识、多巴胺配色与界面状态
 - [设计规范](../DESIGN.md)：颜色角色、字体、组件与交互状态
+- [v0.16.0 发行记录](releases/v0.16.0.md)：统一顶部连接控制、单页设置与原始配置兼容
 - [v0.15.0 发行记录](releases/v0.15.0.md)：macOS 授权会话复用、断开重连与更新前清理
 - [v0.15.0 包验证证据](releases/v0.15.0-verification.json)：固定签名原包、五原生安装升级与 macOS 首次失败记录
 - [v0.15.0 网络验证证据](releases/v0.15.0-network-verification.json)：五原生 TUN、空闲核心采用、断开重连与最终关闭
