@@ -5,6 +5,8 @@ import { importNodes } from "./node-import";
 import type { Modal } from "./modal";
 import { createSubscriptions } from "./node-subscriptions";
 import { inSource, sourceName, visibleNodes } from "./node-model";
+import { describeNode } from "./node-region";
+import { protocolName, regionMark, regionName } from "./node-presentation";
 export function createNodes(
   modal: Modal,
   changed: () => Promise<void>,
@@ -97,7 +99,7 @@ export function createNodes(
         el(
           "p",
           "hint",
-          `${node.protocol.toUpperCase()} · ${node.server}:${node.port}`,
+          `${protocolName(node.protocol)} · ${node.server}:${node.port}`,
         ),
       ),
     );
@@ -310,7 +312,9 @@ export function createNodes(
       row.dataset.node = node.id;
       const info = el("div", "row-info"),
         title = el("div", "row-title");
-      title.append(el("strong", "", node.name));
+      const description = describeNode(node.name),
+        accessibleName = `${description.displayName} · ${regionName(description.region)}`;
+      title.append(el("strong", "", description.displayName));
       if (current) title.append(el("span", "tag running", "使用中"));
       if (current && s.core.runningNodeState === "updated")
         title.append(el("span", "tag", "参数已更新"));
@@ -320,13 +324,17 @@ export function createNodes(
       else if (!current && s.settings.profile.selectedNode === node.id)
         title.append(el("span", "tag", "下次连接"));
       const meta = el("div", "row-meta");
-      meta.append(copyable(el("span", "", `${node.server}:${node.port}`)));
+      meta.append(
+        el("span", "", regionName(description.region)),
+        el("span", "", protocolName(node.protocol)),
+        copyable(el("span", "", `${node.server}:${node.port}`)),
+      );
       if (source === "all")
         meta.append(el("span", "tag", sourceName(node, profile)));
       node.tags.forEach((t) => meta.append(el("span", "tag", t)));
       info.append(title, meta);
       const editButton = button("编辑", () => edit(node), "quiet");
-      editButton.setAttribute("aria-label", `编辑 ${node.name}`);
+      editButton.setAttribute("aria-label", `编辑 ${accessibleName}`);
       const play = button(
         current ? "重新连接" : s.runtime.pid ? "切换" : "连接",
         () => void connect(node.id),
@@ -334,26 +342,10 @@ export function createNodes(
       );
       play.setAttribute(
         "aria-label",
-        `${s.runtime.pid ? "切换到" : "连接"} ${node.name}`,
+        `${s.runtime.pid ? "切换到" : "连接"} ${accessibleName}`,
       );
       play.disabled = busy || !s.core.canConnect;
-      row.append(
-        el(
-          "span",
-          "protocol-mark",
-          (
-            {
-              trojan: "TR",
-              vless: "VL",
-              shadowsocks: "SS",
-              vmess: "VM",
-              hysteria2: "HY2",
-              tuic: "TU",
-            } as Record<string, string>
-          )[node.protocol] ?? node.protocol.slice(0, 3).toUpperCase(),
-        ),
-        info,
-      );
+      row.append(regionMark(description.region), info);
       if (node.origin.kind === "manual") row.append(editButton);
       if (!current || s.core.runningNodeState === "updated") row.append(play);
       rows.set(node.id, { element: row, signature: rowSignature });

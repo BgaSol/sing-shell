@@ -1,18 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { stripTypeScriptTypes } from "node:module";
-
-const moduleUrl = (source) => `data:text/javascript;base64,${Buffer.from(stripTypeScriptTypes(source)).toString("base64")}`;
-const dom = moduleUrl(readFileSync(new URL("../src/dom.ts", import.meta.url), "utf8"));
-const model = moduleUrl(readFileSync(new URL("../src/node-model.ts", import.meta.url), "utf8"));
+import { moduleUrl, dom, model, presentation } from "./node-test-modules.mjs";
 globalThis.nodeSubscriptionApi = {};
 const api = moduleUrl("export const core=globalThis.nodeSubscriptionApi;");
 const source = readFileSync(new URL("../src/node-subscriptions.ts", import.meta.url), "utf8")
-  .replace('"./api"', JSON.stringify(api)).replace('"./dom"', JSON.stringify(dom)).replace('"./node-model"', JSON.stringify(model));
+  .replace('"./api"', JSON.stringify(api)).replace('"./dom"', JSON.stringify(dom)).replace('"./node-model"', JSON.stringify(model)).replace('"./node-presentation"', JSON.stringify(presentation));
 const { createSubscriptions } = await import(moduleUrl(source));
 class Element {
-  childNodes = []; attributes = {}; value = ""; disabled = false; hidden = false;
+  childNodes = []; attributes = {}; dataset = {}; value = ""; disabled = false; hidden = false;
   append(...nodes) { this.childNodes.push(...nodes); }
   replaceChildren(...nodes) { this.childNodes = nodes; }
   setAttribute(key,value) { this.attributes[key]=value; }
@@ -50,6 +46,7 @@ test('cancel fetch retains input, scopes a late receipt, and announces a newer p
   f.find('获取节点').onclick();await tick();
   assert.equal(f.find('添加 1 个节点').disabled,false);
   const status=all(f.modal.content).find(e=>e.attributes.role==='status');assert.match(status.textContent,/1 个可导入节点/);
+  assert.deepEqual(all(f.modal.content).filter(e=>e.src).map(e=>e.src),['/flags/hk.svg']);
   f.modal.close();assert.deepEqual(f.cancellations,[1,2]);
 });
 test('confirmed save remains successful when display reread fails and cleanup never cancels it',async()=>{

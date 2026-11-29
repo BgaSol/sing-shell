@@ -1,4 +1,5 @@
 import type { NodeSummary, Profile, NodeChanges } from "./contracts";
+import { describeNode, matchesRegion } from "./node-region";
 export function sourceName(node: NodeSummary, profile: Profile) {
   const origin = node.origin;
   return origin.kind === "manual"
@@ -27,9 +28,10 @@ export function visibleNodes(
       (n) =>
         inSource(n, source) &&
         (tag === "全部" || n.tags.includes(tag)) &&
-        `${n.name} ${n.server} ${n.protocol} ${n.tags.join(" ")}`
+        (`${n.name} ${n.server} ${n.protocol} ${n.tags.join(" ")}`
           .toLocaleLowerCase()
-          .includes(query),
+          .includes(query) ||
+          matchesRegion(describeNode(n.name).region, query)),
     )
     .sort(
       (a, b) =>

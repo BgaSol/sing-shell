@@ -7,6 +7,7 @@ import {
 import { button, el, errorText, copyable } from "./dom";
 import { changeMessage } from "./node-model";
 import type { Modal } from "./modal";
+import { previewLine, regionHint } from "./node-presentation";
 
 export function createSubscriptions(
   modal: Modal,
@@ -250,18 +251,8 @@ export function createSubscriptions(
           details.open = true;
           details.append(el("summary", "", "节点预览"));
           for (const item of value.preview.items)
-            details.append(
-              copyable(
-                el(
-                  "div",
-                  "preview-line",
-                  item.error
-                    ? `第 ${item.line} 项：${item.error}`
-                    : `${item.node?.name ?? "节点"} · ${item.node?.protocol.toUpperCase()} · ${item.node?.server}:${item.node?.port}${item.duplicate ? "（重复，跳过）" : ""}`,
-                ),
-              ),
-            );
-          result.append(details);
+            details.append(previewLine(item));
+          result.append(details, el("p", "hint", regionHint));
           save.textContent = source
             ? `保存并更新 ${count} 个节点`
             : `添加 ${count} 个节点`;

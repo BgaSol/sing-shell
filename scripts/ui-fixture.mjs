@@ -135,6 +135,11 @@ function bootstrap(appVersion) {
     desktop: { backgroundNoticeShown: true },
   };
   if (nodesScenario === "empty") settings.profile.nodes = [];
+  if (nodesScenario === "regions")
+    settings.profile.nodes = ["🇯🇵 日本专线 01", "SG-02", "🇺🇸 美国备用", "工作节点", "香港 → 日本", "vless · JP.example.com", "🇯🇵"].map((name, index) => ({
+      ...clone(settings.profile.nodes[index % settings.profile.nodes.length]),
+      id: `node-${index}`, name, tags: ["地区测试"],
+    }));
   if (nodesScenario === "long-list") {
     const examples = settings.profile.nodes;
     settings.profile.nodes = Array.from({ length: 130 }, (_, index) => ({
@@ -238,7 +243,13 @@ function bootstrap(appVersion) {
   const events = [];
   const snapshot = () => ({
     settings: clone(settings),
-    core: clone(coreState),
+    core: {
+      ...clone(coreState),
+      runningNode: coreState.runningNode ? {
+        ...clone(coreState.runningNode),
+        name: settings.profile.nodes.find(n=>n.id===coreState.runningNode.id)?.name ?? coreState.runningNode.name,
+      } : null,
+    },
     runtime: clone(runtime),
     runtimeBusy: false,
     storageError: null,
@@ -466,6 +477,22 @@ function bootstrap(appVersion) {
     },
   };
   if (activityScenario) connect(settings.profile.nodes[0].id);
+  if (nodesScenario === "regions") window.__NODE_REGION_FIXTURE__ = {
+    prepareTarget() {
+      connect("node-0");
+      settings.profile.selectedNode = "node-1";
+      coreState.target = clone(settings.profile.nodes[2]);
+      settings.nodesRevision++;
+    },
+    removeRunning() {
+      coreState.target = null;
+      settings.profile.nodes = settings.profile.nodes.filter(n=>n.id!==coreState.runningNode.id);
+      coreState.runningNodeState = "removed";
+      settings.nodesRevision++;
+    },
+    raw() { settings.profile.mode = "externalConfig"; settings.nodesRevision++; },
+    nodeNames() { return settings.profile.nodes.map(n=>n.name); },
+  };
   let subscriptionTask = {operationId:0,sourceId:null,phase:"idle",preview:null,changes:null,error:null,skipped:0};
   let subscriptionDraft = null;
   const nativeMenus = new Map();
@@ -499,7 +526,7 @@ function bootstrap(appVersion) {
           const address = new URL(args.url);
           if(!["http:","https:"].includes(address.protocol))throw Error("订阅地址无效");
           subscriptionDraft = {...args, name:args.name.trim()||address.hostname};
-          subscriptionTask={operationId:++ticket,sourceId:args.id,phase:"ready",preview:{ticket,nodesRevision:settings.nodesRevision,items:[{line:1,error:null,duplicate:false,node:{id:"preview",name:"订阅测试节点",protocol:"trojan",server:"subscription.example.test",port:443,origin:{kind:"manual"},tags:[]}}]},changes:null,error:null,skipped:0};
+          subscriptionTask={operationId:++ticket,sourceId:args.id,phase:"ready",preview:{ticket,nodesRevision:settings.nodesRevision,items:[{line:1,error:null,duplicate:false,node:{id:"preview",name:nodesScenario === "regions" ? "🇯🇵 订阅日本" : "订阅测试节点",protocol:"trojan",server:"subscription.example.test",port:443,origin:{kind:"manual"},tags:[]}}]},changes:null,error:null,skipped:0};
           return {operationId:ticket};
         }
         case "subscription_cancel": if(subscriptionTask.operationId===args.operationId){subscriptionTask.phase="cancelled";subscriptionTask.preview=null;} return;
@@ -517,6 +544,10 @@ function bootstrap(appVersion) {
         case "subscription_refresh": {
           const source=settings.profile.subscriptions.find(s=>s.id===args.id);if(!source)throw Error("订阅已删除");
           source.updatedAt=Date.now();source.revision++;settings.nodesRevision++;
+          if (nodesScenario === "regions") {
+            const node = settings.profile.nodes.find(n=>n.origin.kind==="subscription"&&n.origin.id===args.id);
+            if (node) node.name = "🇸🇬 订阅新加坡";
+          }
           subscriptionTask={operationId:++ticket,sourceId:args.id,phase:"succeeded",preview:null,changes:{added:0,updated:0,removed:0},error:null,skipped:0};return {operationId:ticket};
         }
         case "subscription_rename": {const source=settings.profile.subscriptions.find(s=>s.id===args.id);if(!source)throw Error("订阅已删除");source.name=args.name;source.revision++;settings.nodesRevision++;return;}
@@ -665,13 +696,13 @@ function bootstrap(appVersion) {
               .filter(Boolean)
               .map((line, i) => ({
                 line: i + 1,
-                duplicate: false,
+                duplicate: args.input.split("\n").filter(Boolean).slice(0,i).includes(line),
                 error: line.startsWith("bad") ? "无法识别节点链接" : null,
                 node: line.startsWith("bad")
                   ? null
                   : {
                       id: `import-${i}`,
-                      name: line.includes("<") ? line : "新导入节点",
+                      name: nodesScenario === "regions" || line.includes("<") ? line : "新导入节点",
                       server: "import.example.com",
                       port: 443,
                       protocol: "trojan",
@@ -688,7 +719,7 @@ function bootstrap(appVersion) {
           if (!pending || pending.ticket !== args.ticket)
             throw Error("预览已失效");
           settings.profile.nodes.push(
-            ...pending.items.filter((i) => i.node).map((i) => i.node),
+            ...pending.items.filter((i) => i.node && !i.duplicate && !i.error).map((i) => i.node),
           );
           settings.nodesRevision++;
           pending = null;
@@ -943,6 +974,10 @@ const server = await createServer({
         server.middlewares.use("/__node-layout", (_req, res) => {
           res.setHeader("Content-Type", "text/html; charset=utf-8");
           res.end(readFileSync("scripts/node-layout.html", "utf8"));
+        });
+        server.middlewares.use("/__node-regions", (_req, res) => {
+          res.setHeader("Content-Type", "text/html; charset=utf-8");
+          res.end(readFileSync("scripts/node-regions.html", "utf8"));
         });
         server.middlewares.use("/__fixture.js", (_req, res) => {
           res.setHeader("Content-Type", "application/javascript");

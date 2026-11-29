@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <title>节点地区回归</title>
+  <h1>节点地区回归</h1>
+  <pre id="results" role="status">正在检查真实页面…</pre>
+  <div id="preview"></div>
+  <script type="module">
+    const results = document.querySelector("#results"), passed = [];
+    const assert = (ok, message) => { if (!ok) throw Error(message); };
+    const wait = async (predicate, message) => {
+      const deadline=Date.now()+10000;
+      while(!predicate()) {
+        assert(Date.now()<deadline,message);
+        await new Promise(resolve=>setTimeout(resolve,30));
+      }
+    };
+    try {
+      for(const [width,height] of [[960,720],[620,560]]) {
+        const frame=document.createElement("iframe");
+        frame.width=width;frame.height=height;frame.style.border="0";
+        frame.src="/?nodesScenario=regions";
+        document.querySelector("#preview").replaceChildren(frame);
+        await new Promise(resolve=>frame.onload=resolve);
+        const doc=frame.contentDocument, win=frame.contentWindow;
+        const $=selector=>doc.querySelector(selector);
+        const input=(field,value)=>{field.value=value;field.dispatchEvent(new win.Event("input"));};
+        const button=(root,text)=>[...root.querySelectorAll("button")].find(b=>b.textContent===text);
+        const row=id=>$(`[data-node="${id}"]`);
+        const flag=element=>element?.querySelector(".node-region-mark img")?.getAttribute("src");
+        await wait(()=>row("node-0"),"节点初始化超时");
+        $('[data-source="all"]').click();
+        assert(flag(row("node-0"))==="/flags/jp.svg","日本国旗错误");
+        assert(row("node-0").querySelector("strong").textContent==="日本专线 01","原有国旗重复");
+        assert(row("node-6").querySelector("strong").textContent==="日本","仅国旗名称没有文字");
+        for(const id of ["node-3","node-4","node-5"])
+          assert(flag(row(id))==="/flags/unknown.svg"&&row(id).textContent.includes("地区未知"),"未知地区错误");
+        await wait(()=>[...doc.querySelectorAll(".node-region-mark img")].every(img=>img.complete&&img.naturalWidth>0),"本地图片未加载");
+        input($("#node-search"),"Japan");
+        assert(doc.querySelectorAll("[data-node]").length===2,"英文地区搜索不完整");
+        input($("#node-search"),"地区未知");
+        assert(doc.querySelectorAll("[data-node]").length===3,"未知地区搜索错误");
+        input($("#node-search"),"");
+        assert($("main").scrollWidth<=$("main").clientWidth,"节点列表横向溢出");
+        for(const action of doc.querySelectorAll(".list-row button"))
+          assert(action.getBoundingClientRect().right<=$("main").getBoundingClientRect().right,"节点操作不可达");
+        win.__NODE_REGION_FIXTURE__.prepareTarget();
+        await wait(()=>flag($("#connection-node"))==="/flags/jp.svg","顶部没有保留实际运行节点");
+        assert($("#connection-node").textContent.includes("日本专线"),"顶部名称和国旗不属于同一节点");
+        const stable=$("#connection-node img");
+        await new Promise(resolve=>setTimeout(resolve,1100));
+        assert($("#connection-node img")===stable,"轮询重建了未变化的国旗");
+        button(row("node-0"),"编辑").click();
+        const original=$("#modal-content input");
+        assert(original.value==="🇯🇵 日本专线 01","编辑器丢失原始名称");
+        input(original,"🇸🇬 新加坡改名");
+        button($("#modal-actions"),"保存").click();
+        await wait(()=>!$("#workspace-modal").open&&flag(row("node-0"))==="/flags/sg.svg","改名未刷新列表");
+        await wait(()=>flag($("#connection-node"))==="/flags/sg.svg","运行名称更新未刷新顶部");
+        const failedImage=row("node-0").querySelector("img");
+        failedImage.src="/flags/missing-test.svg";
+        await wait(()=>failedImage.getAttribute("src")==="/flags/unknown.svg","图片失败没有降级");
+        assert(row("node-0").textContent.includes("新加坡"),"图片失败丢失地区结论");
+        $("#import-nodes").click();
+        await wait(()=>$("#modal-content textarea"),"导入编辑器未打开");
+        input($("#modal-content textarea"),"🇯🇵 导入日本\n工作节点\nbad-link\n🇯🇵 导入日本\n<img src=x onerror=alert(1)> 日本");
+        await wait(()=>button($("#modal-actions"),"导入 3 个有效节点"),"导入计数被地区识别改变");
+        assert($("#modal-content").textContent.includes("1 个重复 · 1 个错误"),"重复和错误汇总丢失");
+        assert(doc.querySelectorAll("#modal-content .node-preview-line").length===5,"预览项不完整");
+        assert(doc.querySelectorAll("#modal-content .node-preview-line[data-copyable]").length===5,"预览丢失可复制文本边界");
+        assert($("#modal-content .node-preview-line img").getAttribute("src")==="/flags/jp.svg","预览与列表识别不一致");
+        assert(!$("#modal-content img[onerror]"),"节点名被当成 HTML 解释");
+        button($("#modal-actions"),"导入 3 个有效节点").click();
+        await wait(()=>!$("#workspace-modal").open,"导入未完成");
+        assert(win.__NODE_REGION_FIXTURE__.nodeNames().includes("🇯🇵 导入日本"),"导入修改了原始名称");
+        $("#add-subscription").click();
+        input($('#modal-content input[type="url"]'),"https://fixture.invalid/sub");
+        button($("#modal-content"),"获取节点").click();
+        await wait(()=>button($("#modal-actions"),"添加 1 个节点"),"订阅预览未就绪");
+        assert($("#modal-content .node-preview-line img").getAttribute("src")==="/flags/jp.svg","订阅预览识别不一致");
+        button($("#modal-actions"),"添加 1 个节点").click();
+        await wait(()=>!$("#workspace-modal").open&&doc.querySelectorAll("[data-node]").length===1,"订阅未保存");
+        assert(flag($("[data-node]"))==="/flags/jp.svg","订阅节点缺少国旗");
+        $("#refresh-subscription").click();
+        await wait(()=>flag($("[data-node]"))==="/flags/sg.svg","刷新订阅未重新识别");
+        $('[data-source="all"]').click();
+        win.__NODE_REGION_FIXTURE__.removeRunning();
+        await wait(()=>row("node-0")?.textContent.includes("已从订阅移除"),"已移除运行快照丢失");
+        assert(flag(row("node-0"))==="/flags/jp.svg","已移除节点没有使用冻结快照的名称");
+        assert(flag($("#connection-node"))==="/flags/jp.svg","移除后顶部与运行快照不一致");
+        win.__NODE_REGION_FIXTURE__.raw();
+        await wait(()=>$("#connection-node").textContent==="原始配置","原始配置状态错误");
+        assert(!$("#connection-node img"),"原始配置被推断地区");
+        passed.push(`通过：${width}×${height} 地区、搜索、运行/目标分离、改名、图片降级、导入和订阅刷新`);
+        results.textContent=passed.join("\n");
+      }
+      document.documentElement.dataset.result="passed";
+    } catch(error) {
+      document.documentElement.dataset.result="failed";
+      results.textContent=[...passed,`失败：${error.message}`].join("\n");
+      console.error(error);
+    }
+  </script>
+</html>

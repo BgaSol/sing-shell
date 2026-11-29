@@ -1,7 +1,8 @@
 import { core } from "./api";
-import { el, button, copyable } from "./dom";
+import { el, button } from "./dom";
 import { readNodeFile } from "./import-file";
 import type { Modal } from "./modal";
+import { previewLine, regionHint } from "./node-presentation";
 
 let cleanup: Promise<unknown> = Promise.resolve();
 export async function importNodes(
@@ -97,18 +98,8 @@ export async function importNodes(
         const details = el("details");
         details.open = failures > 0;
         details.append(el("summary", "", "查看导入明细"));
-        for (const item of value.items) {
-          const row = copyable(
-            el(
-              "div",
-              "preview-line",
-              `第 ${item.line} 行 · ${item.error ?? (item.duplicate ? "重复，跳过" : (item.node?.name ?? "无法识别"))}`,
-            ),
-          );
-          row.dataset.error = String(!!item.error);
-          details.append(row);
-        }
-        result.append(details);
+        for (const item of value.items) details.append(previewLine(item, "行"));
+        result.append(details, el("p", "hint", regionHint));
         commit.textContent = `导入 ${count} 个有效节点`;
         commit.disabled = count === 0;
       } catch (e) {

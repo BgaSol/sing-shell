@@ -17,7 +17,7 @@ import type {
   ConnectionOptions,
   Mirror,
   ProfileSnapshot,
-  NodeSummary,
+  ImportPreview,
   SubscriptionTask,
   NodeChanges,
 } from "./contracts";
@@ -110,16 +110,7 @@ export const core = {
   dirty: (dirty: boolean) => invoke("set_update_draft_dirty", { dirty }),
   exit: () => invoke("request_exit"),
   profilePreview: (input: string) =>
-    invoke<{
-      ticket: number;
-      nodesRevision: number;
-      items: {
-        line: number;
-        node: NodeSummary | null;
-        error: string | null;
-        duplicate: boolean;
-      }[];
-    }>("profile_import_preview", { input }),
+    invoke<ImportPreview>("profile_import_preview", { input }),
   profileCancel: () => invoke("profile_import_cancel"),
   profileCommit: (ticket: number, expectedRevision: number) =>
     invoke<ProfileSnapshot>("profile_import_commit", {

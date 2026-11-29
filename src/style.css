@@ -543,20 +543,44 @@ main > * {
   background: var(--green-bg);
   color: var(--green);
 }
-.protocol-mark {
-  display: grid;
-  place-items: center;
+.node-region-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 32px;
   height: 32px;
-  border: 2px solid var(--line);
-  border-radius: 7px;
-  background: var(--protocol-bg);
-  font-size: 10px;
-  font-weight: 700;
   flex-shrink: 0;
 }
-.current .protocol-mark {
-  background: #8dd9e8;
+.node-region-mark img {
+  display: block;
+  object-fit: contain;
+}
+.node-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  vertical-align: middle;
+}
+.node-label .node-region-mark {
+  width: 24px;
+  height: 20px;
+}
+.node-label-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.connection-copy .node-label {
+  display: flex;
+}
+.connection-copy .node-label-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.node-preview-line {
+  overflow-wrap: anywhere;
 }
 .icon-button {
   width: 30px;

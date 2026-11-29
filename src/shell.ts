@@ -1,6 +1,8 @@
 import { authorizationLabel, connectionReady } from "./session-model";
 import { core, type Snapshot } from "./api";
 import { element } from "./dom";
+import { describeNode } from "./node-region";
+import { nodeLabel } from "./node-presentation";
 export function createShell(
   changed: () => Promise<void>,
   beforeNetwork: () => Promise<void>,
@@ -8,6 +10,7 @@ export function createShell(
 ) {
   let snapshot: Snapshot | null = null,
     localError: string | null = null;
+  let nodeSignature = "";
   const error = (reason: unknown) => {
     localError = String(reason);
     element("error").textContent = localError;
@@ -74,14 +77,21 @@ export function createShell(
             )[c.phase] ?? "正在读取");
       element("status").textContent = label;
       element("status").dataset.state = c.phase;
-      element("connection-node").textContent = raw
-        ? "原始配置"
-        : (c.runningNode?.name ??
-          c.target?.name ??
+      const node = raw
+        ? null
+        : (c.runningNode ??
+          c.target ??
           s.settings.profile.nodes.find(
             (n) => n.id === s.settings.profile.selectedNode,
-          )?.name ??
-          "选择一个节点开始");
+          ) ??
+          null);
+      const nextNodeSignature = JSON.stringify([raw, node?.id, node?.name]);
+      if (nextNodeSignature !== nodeSignature) {
+        nodeSignature = nextNodeSignature;
+        const target = element("connection-node");
+        if (node) target.replaceChildren(nodeLabel(describeNode(node.name)));
+        else target.textContent = raw ? "原始配置" : "选择一个节点开始";
+      }
       element("connection-summary").textContent = c.pendingChanges
         ? "更改待生效"
         : c.target && running

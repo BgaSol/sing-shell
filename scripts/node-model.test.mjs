@@ -1,11 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  sourceName,
-  inSource,
-  visibleNodes,
-  changeMessage,
-} from "../src/node-model.ts";
+import { model } from "./node-test-modules.mjs";
+const { sourceName, inSource, visibleNodes, changeMessage } = await import(model);
 const manual = {
   id: "m",
   name: "自用",
@@ -51,4 +47,14 @@ test("update message distinguishes no change and lists only actual changes", () 
     changeMessage({ added: 2, updated: 0, removed: 1 }),
     "新增 2 个，移除 1 个",
   );
+});
+test("region search combines with source and tags without changing order or source objects",()=>{
+  const japan={...manual,id:"jp",name:"🇯🇵 01"}, unknown={...manual,id:"unknown"};
+  const p={...profile,nodes:[japan,unknown,subscribed]};
+  for(const query of ["日本","japan","JP"])assert.deepEqual(visibleNodes(p,"manual",query,"工作"),[japan]);
+  assert.deepEqual(visibleNodes(p,"coast","japan"),[]);
+  assert.deepEqual(visibleNodes(p,"all","地区未知"),[unknown]);
+  assert.deepEqual(visibleNodes(p,"all",""),[subscribed,japan,unknown]);
+  assert.equal(japan.name,"🇯🇵 01");
+  assert.deepEqual(visibleNodes(p,"manual","japan","备用"),[]);
 });
