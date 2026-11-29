@@ -13,6 +13,7 @@
     "windows": [
       {
         "label": "main",
+        "create": false,
         "title": "Sing Shell",
         "width": 960,
         "height": 720,

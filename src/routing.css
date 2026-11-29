@@ -19,7 +19,6 @@
   border-bottom: 1px solid #b8b3a1;
   min-height: 62px;
   position: relative;
-  user-select: none;
   touch-action: pan-y;
 }
 .routing-rule.routing-sortable {
@@ -66,7 +65,6 @@
   color: var(--error);
   font-size: 12px;
   cursor: auto;
-  user-select: text;
 }
 .routing-index {
   font-size: 11px;
@@ -123,7 +121,6 @@
   display: grid;
   gap: 8px;
   cursor: auto;
-  user-select: text;
 }
 .routing-source p {
   font-size: 12px;

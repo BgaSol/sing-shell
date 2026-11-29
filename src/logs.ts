@@ -125,18 +125,22 @@ export function createLogs() {
     }
     if (["ArrowDown", "PageDown", "End"].includes(event.key)) scrollIntent();
   });
-  output.addEventListener("pointerdown", () => {
+  output.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || !event.isPrimary) return;
     pointer = true;
     userScroll = true;
     lastTop = output.scrollTop;
   });
-  document.addEventListener("pointerup", () => {
+  function releasePointer() {
     if (!pointer) return;
     pointer = false;
     userScroll = false;
     if (selection()) reader.pause();
     else render(reader.state);
-  });
+  }
+  document.addEventListener("pointerup", releasePointer);
+  document.addEventListener("pointercancel", releasePointer);
+  window.addEventListener("blur", releasePointer);
   document.addEventListener("selectionchange", () => {
     if (selection()) reader.pause();
   });
@@ -155,13 +159,6 @@ export function createLogs() {
   });
   output.addEventListener("scrollend", () => {
     userScroll = false;
-  });
-  document.addEventListener("copy", (event) => {
-    const selected = selection();
-    if (selected && event.clipboardData) {
-      event.preventDefault();
-      event.clipboardData.setData("text/plain", selected.toString());
-    }
   });
   function visibility() {
     reader.setActive(active && !document.hidden);

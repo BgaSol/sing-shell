@@ -8,6 +8,10 @@ export function errorText(reason: unknown): string {
     ? String(reason.message)
     : String(reason);
 }
+export function copyable<T extends HTMLElement>(node: T): T {
+  node.setAttribute("data-copyable", "");
+  return node;
+}
 export function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   className = "",

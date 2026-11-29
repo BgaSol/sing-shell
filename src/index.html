@@ -60,6 +60,7 @@
             </label>
             <p
               id="connection-settings-result"
+              data-copyable
               class="topbar-setting-result"
               role="status"
             ></p>
@@ -104,14 +105,14 @@
           <p class="sidebar-note">本机连接与分流</p>
         </aside>
         <main>
-          <p id="desktop-error" role="alert" hidden></p>
-          <p id="error" role="alert" hidden></p>
+          <p id="desktop-error" data-copyable role="alert" hidden></p>
+          <p id="error" data-copyable role="alert" hidden></p>
           <div id="storage-recovery" hidden>
             <p>
               设置原件已保留。初始化前会另存备份，原始配置和外部核心不受影响。
             </p>
             <button id="reset-settings" type="button">备份并重新初始化</button>
-            <p id="reset-result" role="status"></p>
+            <p id="reset-result" data-copyable role="status"></p>
           </div>
           <section id="nodes-panel">
             <div class="page-head">
@@ -121,7 +122,13 @@
                 添加订阅
               </button>
             </div>
-            <p id="node-notice" class="hint" role="status" hidden></p>
+            <p
+              id="node-notice"
+              data-copyable
+              class="hint"
+              role="status"
+              hidden
+            ></p>
             <p id="nodes-mode-hint" class="hint" hidden>
               当前使用原始配置，可在设置 → 原始配置兼容返回 TUN 连接。
             </p>
@@ -171,7 +178,7 @@
             </div>
             <div class="toolbar">
               <span class="hint">按顺序匹配，命中第一条后执行</span
-              ><span id="routing-state" role="status"></span>
+              ><span id="routing-state" data-copyable role="status"></span>
             </div>
             <div class="routing-columns" aria-hidden="true">
               <span></span><span>规则</span><span>连接方式</span
@@ -229,6 +236,7 @@
               </div>
               <p
                 id="activity-state"
+                data-copyable
                 role="status"
                 class="activity-notice"
                 hidden
@@ -317,14 +325,19 @@
                   ><input id="follow" type="checkbox" checked /> 跟随最新</label
                 >
               </div>
-              <p id="log-state" class="hint" role="status"></p>
+              <p id="log-state" data-copyable class="hint" role="status"></p>
               <details id="raw-logs" open>
                 <summary hidden>诊断日志</summary>
-                <pre id="logs" tabindex="0" aria-label="原始日志">暂无日志</pre>
+                <pre id="logs" data-copyable tabindex="0" aria-label="原始日志">暂无日志</pre>
               </details>
               <details class="events">
                 <summary>会话事件</summary>
-                <p id="event-state" class="hint" role="status"></p>
+                <p
+                  id="event-state"
+                  data-copyable
+                  class="hint"
+                  role="status"
+                ></p>
                 <div id="event-list"></div>
               </details>
             </div>
@@ -337,7 +350,9 @@
               <div class="setting-row">
                 <div>
                   <label for="login-startup">登录后启动应用</label>
-                  <p id="login-status" role="status">正在读取系统登录项…</p>
+                  <p id="login-status" data-copyable role="status">
+                    正在读取系统登录项…
+                  </p>
                 </div>
                 <label class="switch"
                   ><input
@@ -355,7 +370,7 @@
               >
                 重新读取登录项
               </button>
-              <p id="startup-error" role="alert" hidden></p>
+              <p id="startup-error" data-copyable role="alert" hidden></p>
               <p class="hint">
                 关闭窗口会收起应用，连接继续运行；通过托盘或下方退出入口退出。
               </p>
@@ -363,15 +378,15 @@
                 <h2>软件与核心</h2>
                 <button id="check-updates" type="button">检查更新</button>
               </div>
-              <p id="update-error" role="alert" hidden></p>
+              <p id="update-error" data-copyable role="alert" hidden></p>
               <p id="checked-at" class="hint"></p>
               <section class="update-row">
                 <div class="section-heading">
                   <h3>Sing Shell</h3>
                   <span id="app-update-state" role="status"></span>
                 </div>
-                <p id="app-update-version"></p>
-                <p id="app-update-error" role="alert" hidden></p>
+                <p id="app-update-version" data-copyable></p>
+                <p id="app-update-error" data-copyable role="alert" hidden></p>
                 <progress
                   id="app-update-progress"
                   aria-label="应用更新下载进度"
@@ -379,7 +394,7 @@
                 ></progress>
                 <details>
                   <summary>版本说明</summary>
-                  <pre id="app-update-notes"></pre>
+                  <pre id="app-update-notes" data-copyable></pre>
                 </details>
                 <div class="actions">
                   <button id="download-selected" type="button" hidden>
@@ -406,9 +421,9 @@
               </section>
               <section class="update-row">
                 <h3>sing-box 核心</h3>
-                <p id="update-core-version"></p>
+                <p id="update-core-version" data-copyable></p>
                 <p id="update-core-state" role="status"></p>
-                <p id="update-core-error" role="alert" hidden></p>
+                <p id="update-core-error" data-copyable role="alert" hidden></p>
                 <progress
                   id="update-core-progress"
                   aria-label="核心下载进度"
@@ -449,7 +464,7 @@
                 <div class="setting-row">
                   <div>
                     <strong>配置文件</strong>
-                    <p id="config-path"></p>
+                    <p id="config-path" data-copyable></p>
                   </div>
                   <button id="choose-config" type="button">选择配置</button>
                 </div>
@@ -457,7 +472,7 @@
                   <div class="setting-row">
                     <div>
                       <strong>核心来源</strong>
-                      <p id="external-core-path"></p>
+                      <p id="external-core-path" data-copyable></p>
                     </div>
                     <div class="actions">
                       <button id="choose-core" type="button">
@@ -475,7 +490,7 @@
                     ></label>
                   </div>
                 </div>
-                <p id="compatibility-result" role="status"></p>
+                <p id="compatibility-result" data-copyable role="status"></p>
                 <button id="return-tun" type="button" hidden>
                   返回 TUN 连接
                 </button>
@@ -505,7 +520,7 @@
         </button>
       </div>
       <div id="modal-content" class="modal-content"></div>
-      <p id="modal-error" role="alert" hidden></p>
+      <p id="modal-error" data-copyable role="alert" hidden></p>
       <div id="modal-actions" class="modal-actions"></div>
     </dialog>
   </body>

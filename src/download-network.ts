@@ -1,5 +1,5 @@
 import { core, type Network } from "./api";
-import { el, button, iconButton } from "./dom";
+import { el, button, iconButton, copyable } from "./dom";
 import type { Modal } from "./modal";
 export async function editDownloadNetwork(
   modal: Modal,
@@ -91,7 +91,7 @@ export async function editDownloadNetwork(
   rows();
   const diagnose = el("details"),
     input = el("input"),
-    output = el("pre");
+    output = copyable(el("pre"));
   input.type = "url";
   input.placeholder = "留空测试原始地址";
   input.setAttribute("aria-label", "诊断 HTTPS 前缀");

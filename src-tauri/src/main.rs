@@ -277,7 +277,13 @@ fn main() {
     let app = tauri::Builder::default()
         .manage(sing_shell::startup::Launch::restart_environment(&args))
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_opener::init())
+        .plugin(
+            tauri_plugin_opener::Builder::new()
+                .open_js_links_on_click(false)
+                .build(),
+        )
+        .plugin(sing_shell::desktop::webview::prevent_defaults())
+        .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .on_page_load(|window, payload| {
             if matches!(payload.event(), tauri::webview::PageLoadEvent::Started) {
@@ -317,6 +323,7 @@ fn main() {
                 ready: std::sync::atomic::AtomicBool::new(false),
                 native_menu: Default::default(),
             });
+            sing_shell::desktop::webview::create_main(tauri)?;
             let native = tauri.handle().clone();
             let weak = Arc::downgrade(&application);
             let server = sing_shell::instance::Endpoint::new(&directory)?.listen(move || {

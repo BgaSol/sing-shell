@@ -159,7 +159,7 @@ export function createRoutingReorder(
     if (!item || event.button !== 0 || !event.isPrimary || saving) return;
     if (
       target.closest(
-        "input,select,textarea,a,.routing-source,.routing-row-error,label,button:not(.routing-grip)",
+        "input,select,textarea,a,[data-copyable],.routing-source,label,button:not(.routing-grip)",
       )
     )
       return;

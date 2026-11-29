@@ -4,7 +4,7 @@ import {
   type SubscriptionSummary,
   type SubscriptionTask,
 } from "./api";
-import { button, el, errorText } from "./dom";
+import { button, el, errorText, copyable } from "./dom";
 import { changeMessage } from "./node-model";
 import type { Modal } from "./modal";
 
@@ -251,12 +251,14 @@ export function createSubscriptions(
           details.append(el("summary", "", "节点预览"));
           for (const item of value.preview.items)
             details.append(
-              el(
-                "div",
-                "preview-line",
-                item.error
-                  ? `第 ${item.line} 项：${item.error}`
-                  : `${item.node?.name ?? "节点"} · ${item.node?.protocol.toUpperCase()} · ${item.node?.server}:${item.node?.port}${item.duplicate ? "（重复，跳过）" : ""}`,
+              copyable(
+                el(
+                  "div",
+                  "preview-line",
+                  item.error
+                    ? `第 ${item.line} 项：${item.error}`
+                    : `${item.node?.name ?? "节点"} · ${item.node?.protocol.toUpperCase()} · ${item.node?.server}:${item.node?.port}${item.duplicate ? "（重复，跳过）" : ""}`,
+                ),
               ),
             );
           result.append(details);

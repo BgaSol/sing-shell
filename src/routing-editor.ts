@@ -1,5 +1,5 @@
 import { type Policy, type DomainMatch } from "./api";
-import { el, button, iconButton, errorText } from "./dom";
+import { el, button, iconButton, errorText, copyable } from "./dom";
 import { bypassDomains, setExit } from "./routing-model";
 import { exitControl, routingSwitch } from "./routing-controls";
 import type { Modal } from "./modal";
@@ -120,7 +120,7 @@ export function editRoutingPolicy(
     const row = el("div", "routing-domain"),
       input = el("input"),
       kind = el("select"),
-      issue = el("p", "routing-field-error");
+      issue = copyable(el("p", "routing-field-error"));
     input.value = domain.value;
     input.placeholder = "example.com";
     input.spellcheck = false;

@@ -1,5 +1,5 @@
 import type { Policy, RouteAction } from "./contracts";
-import { el, button, iconButton } from "./dom";
+import { el, button, iconButton, copyable } from "./dom";
 import { exitControl, routingSwitch } from "./routing-controls";
 import { canBypass } from "./routing-model";
 
@@ -58,7 +58,7 @@ export function createRoutingRow(
     },
     "quiet",
   );
-  const issue = el("p", "routing-row-error");
+  const issue = copyable(el("p", "routing-row-error"));
   issue.id = `${key}-error`;
   issue.setAttribute("role", "alert");
   issue.hidden = true;

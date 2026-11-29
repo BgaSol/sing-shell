@@ -468,6 +468,8 @@ function bootstrap(appVersion) {
   if (activityScenario) connect(settings.profile.nodes[0].id);
   let subscriptionTask = {operationId:0,sourceId:null,phase:"idle",preview:null,changes:null,error:null,skipped:0};
   let subscriptionDraft = null;
+  const nativeMenus = new Map();
+  window.__interactionFixture = { copied: [], menus: nativeMenus };
   window.__TAURI_INTERNALS__ = {
     transformCallback(fn) {
       const id = ++callbackId;
@@ -479,6 +481,19 @@ function bootstrap(appVersion) {
     },
     async invoke(command, args = {}) {
       switch (command) {
+        case "plugin:menu|new": {
+          const rid = ++callbackId;
+          nativeMenus.set(rid, args.options);
+          return [rid, args.options.id];
+        }
+        case "plugin:menu|popup":
+          return;
+        case "plugin:resources|close":
+          nativeMenus.delete(args.rid);
+          return;
+        case "plugin:clipboard-manager|write_text":
+          window.__interactionFixture.copied.push(args.text);
+          return;
         case "subscription_task": return clone(subscriptionTask);
         case "subscription_prepare": {
           const address = new URL(args.url);
