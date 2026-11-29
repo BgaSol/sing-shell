@@ -17,7 +17,6 @@ import type {
   ConnectionOptions,
   Mirror,
   ProfileSnapshot,
-  Profile,
   NodeSummary,
   SubscriptionTask,
   NodeChanges,
@@ -84,7 +83,7 @@ export const core = {
     invoke<SessionEvent[]>("read_events", { after, limit }),
   action: (action: "start" | "stop" | "check" | "apply") =>
     invoke("core_action", { action }),
-  choose: (kind: "core" | "config") => invoke("choose_file", { kind }),
+  choose: (kind: "core" | "config") => invoke<boolean>("choose_file", { kind }),
   ready: (document: string) => invoke("frontend_ready", { document }),
   updates: () => invoke<UpdateSnapshot>("update_snapshot"),
   check: (component: Component | null = null) =>
@@ -143,6 +142,6 @@ export const core = {
     invoke<ProfileSnapshot>("profile_delete_node", { id, expectedRevision }),
   changeRouting: (change: RoutingChange, expectedRevision: number) =>
     invoke<RoutingResult>("routing_change", { change, expectedRevision }),
-  switchMode: (mode: Profile["mode"], expectedRevision: number) =>
-    invoke<ProfileSnapshot>("session_switch_mode", { mode, expectedRevision }),
+  useTun: (expectedRevision: number) =>
+    invoke<ProfileSnapshot>("session_use_tun", { expectedRevision }),
 };

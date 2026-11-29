@@ -286,46 +286,23 @@ impl CoreService {
         self.notify("已采用本机核心，由用户手动管理");
         Ok(())
     }
-    pub fn import(&self, path: &Path) -> Result<(), String> {
-        let op = self.gate.begin(Kind::Selection)?;
-        self.runtime.stopped()?;
+    pub(crate) fn validate_import(&self, path: &Path, cancel: &AtomicBool) -> Result<bool, String> {
         let s = self.store.snapshot();
-        let path = runtime::file(path)?;
-        fs::File::open(&path).map_err(|e| e.to_string())?;
-        match self.selected(&op.cancel) {
+        match self.selected(cancel) {
             Ok(core) => {
-                self.runtime.validate(&core, &path, &op.cancel)?;
-                self.store.core(s.core_revision, |v| {
-                    v.config_path = Some(path);
-                    v.pending_config_path = None;
-                    v.profile.mode = crate::profile::Mode::ExternalConfig;
-                    v.nodes_revision += 1;
-                    if v.managed
-                        .blocked
-                        .as_ref()
-                        .is_some_and(|b| b.stage == FailureStage::Compatibility)
-                    {
-                        v.managed.blocked = None;
-                    }
-                    Ok(())
-                })?;
-                *self.config_error.lock().unwrap() = None;
+                self.runtime.validate(&core, path, cancel)?;
+                Ok(true)
             }
-            Err(_) if s.managed() => {
-                self.store.core(s.core_revision, |v| {
-                    v.pending_config_path = Some(path);
-                    v.profile.mode = crate::profile::Mode::ExternalConfig;
-                    v.nodes_revision += 1;
-                    Ok(())
-                })?;
-                self.notify("配置路径已保存，等待核心校验");
-            }
-            Err(e) => return Err(e),
+            Err(_) if s.managed() => Ok(false),
+            Err(e) => Err(e),
         }
+    }
+    pub(crate) fn imported(&self, validated: bool) {
+        *self.config_error.lock().unwrap() = None;
         self.runtime.clear_error();
-        drop(op);
-        self.wake.notify_one();
-        Ok(())
+        if !validated {
+            self.notify("配置路径已保存，等待核心校验");
+        }
     }
     pub(crate) fn validate_pending(&self, cancel: &AtomicBool) -> Result<(), String> {
         let s = self.store.snapshot();

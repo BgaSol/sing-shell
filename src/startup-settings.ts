@@ -1,12 +1,12 @@
 import { invoke } from "@tauri-apps/api/core";
-import { core, type Snapshot } from "./api";
+import type { Snapshot } from "./api";
 import { element } from "./dom";
 interface Login {
   enabled: boolean;
   state: string;
   reason: string | null;
 }
-export function createStartupSettings() {
+export function createStartupSettings(changed: () => Promise<void>) {
   const login = element<HTMLInputElement>("login-startup"),
     restore = element<HTMLInputElement>("restore-core");
   const error = element("startup-error"),
@@ -67,11 +67,11 @@ export function createStartupSettings() {
     restore.disabled = true;
     error.hidden = true;
     restoreTask = invoke("set_restore_core", { enabled: restore.checked })
-      .catch(showError)
-      .finally(() => {
+      .finally(async () => {
         restoreBusy = false;
-        void core.snapshot().then(render).catch(showError);
-      });
+        await changed();
+      })
+      .catch(showError);
   };
   function render(s: Snapshot) {
     if (!restoreBusy) {

@@ -261,10 +261,50 @@ impl SessionService {
         self.wake.notify_one();
         Ok(backup)
     }
-    pub fn import_config(&self, path: &Path) -> Result<(), String> {
-        self.invalidate_restore();
+    pub fn import_config(
+        &self,
+        path: &Path,
+        expected_nodes: u64,
+        expected_core: u64,
+    ) -> Result<(), String> {
+        let op = self.gate.begin(Kind::Selection)?;
         self.ensure_stopped()?;
-        self.engine.import(path)
+        let saved = self.store.snapshot();
+        if saved.nodes_revision != expected_nodes || saved.core_revision != expected_core {
+            return Err("核心或节点已改变，请重新选择配置".into());
+        }
+        let path = runtime::file(path)?;
+        std::fs::File::open(&path).map_err(|e| e.to_string())?;
+        let validated = self.engine.validate_import(&path, &op.cancel)?;
+        package::cancelled(&op.cancel)?;
+        self.shutdown()?;
+        package::cancelled(&op.cancel)?;
+        self.store.core(saved.core_revision, |v| {
+            package::cancelled(&op.cancel)?;
+            if v.nodes_revision != saved.nodes_revision {
+                return Err("节点或配置已改变，请重新导入".into());
+            }
+            if validated {
+                v.config_path = Some(path);
+                v.pending_config_path = None;
+                if v.managed
+                    .blocked
+                    .as_ref()
+                    .is_some_and(|b| b.stage == settings::FailureStage::Compatibility)
+                {
+                    v.managed.blocked = None;
+                }
+            } else {
+                v.pending_config_path = Some(path);
+            }
+            v.profile.mode = crate::profile::Mode::ExternalConfig;
+            v.startup.resume_core = false;
+            v.nodes_revision += 1;
+            Ok(())
+        })?;
+        self.engine.imported(validated);
+        self.wake.notify_one();
+        Ok(())
     }
     pub fn use_managed(self: &Arc<Self>) -> Result<Receipt, String> {
         self.invalidate_restore();
@@ -302,30 +342,26 @@ impl SessionService {
             Ok(())
         }
     }
-    pub fn switch_mode(
-        &self,
-        mode: crate::profile::Mode,
-        expected: u64,
-    ) -> Result<crate::profile::service::Snapshot, String> {
+    pub fn use_tun(&self, expected: u64) -> Result<crate::profile::service::Snapshot, String> {
         let op = self.gate.begin(Kind::Selection)?;
         let saved = self.store.snapshot();
         if saved.nodes_revision != expected {
             return Err("节点或模式已改变，请重新确认".into());
         }
-        if saved.profile.mode == mode {
+        if saved.profile.mode == crate::profile::Mode::Generated {
             return Ok(crate::profile::service::Snapshot {
                 revision: saved.nodes_revision,
                 routing_revision: saved.routing_revision,
                 profile: saved.profile.public(),
             });
         }
-        let managed = mode == crate::profile::Mode::Generated && !saved.managed();
+        let managed = !saved.managed();
         if managed {
             let reference = saved
                 .managed
                 .active
                 .as_ref()
-                .ok_or("官方核心尚未准备；请先断开并在高级设置中准备应用管理核心")?;
+                .ok_or("官方核心尚未准备；请先断开并在设置中准备应用管理核心")?;
             self.engine.verify(reference, &op.cancel)?;
         }
         self.invalidate_restore();
@@ -340,7 +376,7 @@ impl SessionService {
         }
         let s = self.store.change_mode(
             expected,
-            mode,
+            crate::profile::Mode::Generated,
             managed,
             managed.then_some(saved.core_revision),
         )?;

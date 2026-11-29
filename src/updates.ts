@@ -13,7 +13,8 @@ export function createUpdates(modal: Modal, refresh: () => Promise<void>) {
   const coreStatus = createCoreStatus("update-core"),
     jobs = new Set<Promise<unknown>>();
   let snapshot: Snapshot | null = null,
-    state: UpdateSnapshot | null = null;
+    state: UpdateSnapshot | null = null,
+    version = "版本未知";
   const pending = new Set<Component>(),
     issue = element("update-error");
   function run(task: () => Promise<unknown>) {
@@ -95,7 +96,7 @@ export function createUpdates(modal: Modal, refresh: () => Promise<void>) {
     const app = value.items.app;
     element("app-update-state").textContent = label(app);
     element("app-update-version").textContent =
-      `${element("version").textContent}${app?.candidate ? ` → ${app.candidate.version}` : ""}`;
+      `Sing Shell ${version}${app?.candidate ? ` → ${app.candidate.version}` : ""}`;
     element("app-update-error").textContent = app?.error ?? "";
     element("app-update-error").hidden = !app?.error;
     element("app-update-notes").textContent =
@@ -128,6 +129,11 @@ export function createUpdates(modal: Modal, refresh: () => Promise<void>) {
       app?.phase === "ready" ? "设置 · 更新" : "设置";
   }
   return {
+    setVersion(value: string) {
+      version = value;
+      element("app-update-version").textContent = `Sing Shell ${value}`;
+      if (state) render(state);
+    },
     render,
     runtime(s: Snapshot) {
       snapshot = s;

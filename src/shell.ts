@@ -43,11 +43,6 @@ export function createShell(
       await core.action("start");
     });
   };
-  element("choose-core").onclick = () => void action(() => core.choose("core"));
-  element("choose-config").onclick = () =>
-    void action(() => core.choose("config"));
-  for (const id of ["advanced-managed", "update-core-managed"])
-    element(id).onclick = () => void action(core.managed);
   element("reset-settings").onclick = () =>
     void action(async () => {
       const backup = await core.reset();
@@ -91,13 +86,15 @@ export function createShell(
         ? "更改待生效"
         : c.target && running
           ? `正在准备 ${c.target.name}，当前连接继续运行`
-          : running
-            ? c.runningConnectionOptions?.ipv4Compatibility
-              ? "TUN · IPv4 兼容"
-              : "TUN 已就绪"
-            : c.phase === "cleanupRequired"
-              ? "网络尚未释放，请重试清理"
-              : "";
+          : raw
+            ? "原始配置 · 连接行为由配置文件控制"
+            : running
+              ? c.runningConnectionOptions?.ipv4Compatibility
+                ? "TUN · IPv4 兼容"
+                : "TUN 已就绪"
+              : c.phase === "cleanupRequired"
+                ? "网络尚未释放，请重试清理"
+                : "TUN";
       const stop = element<HTMLButtonElement>("stop");
       stop.hidden = !c.canStop;
       stop.disabled = !c.canStop;
@@ -132,16 +129,6 @@ export function createShell(
         c.runningNodeState === "removed"
           ? "当前节点已移除，请选择其他节点连接"
           : "应用已保存的分流和连接设置";
-      for (const id of ["choose-core", "choose-config", "advanced-managed"])
-        element<HTMLButtonElement>(id).disabled = !c.canImport;
-      element("external-config-row").hidden = !raw;
-      element("config-path").textContent = s.settings.pendingConfigPath
-        ? `${s.settings.pendingConfigPath} · 等待校验`
-        : (s.settings.configPath ?? "尚未选择配置");
-      element("external-core-path").textContent =
-        s.settings.coreSource.mode === "external"
-          ? s.settings.coreSource.path
-          : "应用管理的官方 sing-box";
       const issue =
         s.storageError ?? c.configError ?? s.runtime.error ?? localError;
       element("error").textContent = issue ?? "";

@@ -37,17 +37,13 @@
     </svg>
     <div id="app-shell">
       <header class="topbar">
-        <details class="app-menu">
-          <summary>
+        <div class="app-identity" aria-label="Sing Shell">
+          <div class="app-brand">
             <img src="/icon.svg" width="26" height="26" alt="" /><strong
               >Sing Shell</strong
             >
-          </summary>
-          <div class="app-menu-content">
-            <span id="version">Sing Shell</span
-            ><button id="quit-app" type="button">退出应用</button>
           </div>
-        </details>
+        </div>
         <div class="connection-bar">
           <span id="status" role="status">正在读取</span>
           <div class="connection-copy">
@@ -55,6 +51,19 @@
             <p id="connection-summary"></p>
           </div>
           <div class="drag-region" data-tauri-drag-region></div>
+          <div class="topbar-connection-settings">
+            <label class="topbar-ipv4" for="ipv4-compatibility"
+              >IPv4 兼容
+              <span class="switch"
+                ><input id="ipv4-compatibility" type="checkbox" /><span></span
+              ></span>
+            </label>
+            <p
+              id="connection-settings-result"
+              class="topbar-setting-result"
+              role="status"
+            ></p>
+          </div>
           <div class="actions">
             <button id="apply-connection" type="button" hidden>
               应用并重连</button
@@ -114,7 +123,7 @@
             </div>
             <p id="node-notice" class="hint" role="status" hidden></p>
             <p id="nodes-mode-hint" class="hint" hidden>
-              当前使用原始配置，可在设置 → 高级切回节点模式。
+              当前使用原始配置，可在设置 → 原始配置兼容返回 TUN 连接。
             </p>
             <div class="node-workspace">
               <aside id="node-sources" aria-label="节点来源"></aside>
@@ -323,29 +332,8 @@
           <section id="settings-panel" hidden>
             <div class="page-head">
               <h1>设置</h1>
-              <div class="tabs" id="settings-nav">
-                <button
-                  data-setting="general"
-                  type="button"
-                  aria-pressed="true"
-                >
-                  常规</button
-                ><button
-                  data-setting="updates"
-                  type="button"
-                  aria-pressed="false"
-                >
-                  更新</button
-                ><button
-                  data-setting="advanced"
-                  type="button"
-                  aria-pressed="false"
-                >
-                  高级
-                </button>
-              </div>
             </div>
-            <div id="settings-general" class="settings-page">
+            <div class="settings-page">
               <div class="setting-row">
                 <div>
                   <label for="login-startup">登录后启动应用</label>
@@ -368,21 +356,9 @@
                 重新读取登录项
               </button>
               <p id="startup-error" role="alert" hidden></p>
-              <div class="setting-row">
-                <div>
-                  <label for="ipv4-compatibility">IPv4 兼容模式</label>
-                  <p>仅使用 IPv4 访问业务网站；仅 IPv6 网站可能不可用。</p>
-                  <p id="connection-settings-result" role="status"></p>
-                </div>
-                <label class="switch"
-                  ><input id="ipv4-compatibility" type="checkbox" /><span></span
-                ></label>
-              </div>
               <p class="hint">
-                关闭窗口会收起应用，连接继续运行；通过应用菜单或托盘退出。
+                关闭窗口会收起应用，连接继续运行；通过托盘或下方退出入口退出。
               </p>
-            </div>
-            <div id="settings-updates" class="settings-page" hidden>
               <div class="section-heading">
                 <h2>软件与核心</h2>
                 <button id="check-updates" type="button">检查更新</button>
@@ -460,20 +436,16 @@
                   ><input id="automatic-core" type="checkbox" /><span></span
                 ></label>
               </div>
-            </div>
-            <div id="settings-advanced" class="settings-page" hidden>
               <div class="setting-row">
                 <div>
-                  <label for="profile-mode">运行方式</label>
-                  <p>切换会断开当前连接；原始配置由 sing-box 校验。</p>
-                  <p id="mode-result" role="status"></p>
+                  <strong>下载网络</strong>
+                  <p>自动使用内置线路；自定义地址与排障按需设置。</p>
                 </div>
-                <select id="profile-mode">
-                  <option value="generated">节点与 TUN</option>
-                  <option value="externalConfig">原始 sing-box 配置</option>
-                </select>
+                <button id="edit-network" type="button">配置下载网络</button>
               </div>
-              <div id="external-config-row">
+              <details id="config-compatibility" class="settings-compatibility">
+                <summary>原始配置兼容</summary>
+                <p id="compatibility-state" class="hint"></p>
                 <div class="setting-row">
                   <div>
                     <strong>配置文件</strong>
@@ -481,34 +453,39 @@
                   </div>
                   <button id="choose-config" type="button">选择配置</button>
                 </div>
-                <div class="setting-row">
-                  <div>
-                    <strong>核心来源</strong>
-                    <p id="external-core-path"></p>
+                <div id="external-config-row" hidden>
+                  <div class="setting-row">
+                    <div>
+                      <strong>核心来源</strong>
+                      <p id="external-core-path"></p>
+                    </div>
+                    <div class="actions">
+                      <button id="choose-core" type="button">
+                        选择本机核心
+                      </button>
+                    </div>
                   </div>
-                  <div class="actions">
-                    <button id="choose-core" type="button">选择本机核心</button
-                    ><button id="advanced-managed" type="button">
-                      改用应用管理
-                    </button>
+                  <div class="setting-row">
+                    <div>
+                      <label for="restore-core">启动时恢复上次运行</label>
+                      <p>仅尝试一次，不在后台请求 TUN 授权。</p>
+                    </div>
+                    <label class="switch"
+                      ><input id="restore-core" type="checkbox" /><span></span
+                    ></label>
                   </div>
                 </div>
-                <div class="setting-row">
-                  <div>
-                    <label for="restore-core">启动时恢复上次运行</label>
-                    <p>仅尝试一次，不在后台请求 TUN 授权。</p>
-                  </div>
-                  <label class="switch"
-                    ><input id="restore-core" type="checkbox" /><span></span
-                  ></label>
-                </div>
-              </div>
-              <div class="setting-row">
+                <p id="compatibility-result" role="status"></p>
+                <button id="return-tun" type="button" hidden>
+                  返回 TUN 连接
+                </button>
+              </details>
+              <div class="setting-row settings-quit-row">
                 <div>
-                  <strong>下载网络</strong>
-                  <p>自动使用内置线路；自定义地址与排障按需设置。</p>
+                  <strong>退出应用</strong>
+                  <p>停止连接并清理网络资源后退出。</p>
                 </div>
-                <button id="edit-network" type="button">配置下载网络</button>
+                <button id="quit-app" type="button">退出应用</button>
               </div>
             </div>
           </section>

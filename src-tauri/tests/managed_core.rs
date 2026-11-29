@@ -208,9 +208,10 @@ fn restore_waits_for_required_core_and_successful_rollback_records_intent() {
     {
         let c = TestCore::open(d.0.join("data")).unwrap();
         c.session.set_restore(true).unwrap();
-        c.store.resume(true).unwrap();
         let config = d.config(serde_json::json!({}));
         c.import_config(&config).unwrap();
+        // Import now consumes the old restore intent; arm the simulated prior run afterward.
+        c.store.resume(true).unwrap();
     }
     let c = TestCore::open(d.0.join("data")).unwrap();
     c.session.restore_tick();

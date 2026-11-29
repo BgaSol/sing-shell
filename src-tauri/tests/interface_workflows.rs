@@ -384,7 +384,7 @@ fn mode_and_resume_are_committed_together_and_raw_routing_is_read_only() {
 }
 
 #[test]
-fn mode_switch_checks_official_core_before_stopping_and_then_releases_the_real_process() {
+fn returning_to_tun_checks_official_core_before_stopping_and_releases_the_real_process() {
     let directory = Store::new();
     let core = support::TestCore::open(directory.root.join("session")).unwrap();
     let fixture = std::path::Path::new(env!("CARGO_BIN_EXE_core-fixture"));
@@ -395,10 +395,7 @@ fn mode_switch_checks_official_core_before_stopping_and_then_releases_the_real_p
     core.start().unwrap();
     let before = core.store.snapshot();
     let pid = core.runtime.snapshot().pid.unwrap();
-    assert!(core
-        .session
-        .switch_mode(sing_shell::profile::Mode::Generated, before.nodes_revision)
-        .is_err());
+    assert!(core.session.use_tun(before.nodes_revision).is_err());
     assert_eq!(core.runtime.snapshot().pid, Some(pid));
     let reference = sing_shell::settings::ManagedRef {
         version: "1.14.4".into(),
@@ -416,13 +413,68 @@ fn mode_switch_checks_official_core_before_stopping_and_then_releases_the_real_p
         })
         .unwrap();
     let saved = core.store.snapshot();
-    core.session
-        .switch_mode(sing_shell::profile::Mode::Generated, saved.nodes_revision)
-        .unwrap();
+    core.session.use_tun(saved.nodes_revision).unwrap();
     assert!(core.runtime.snapshot().pid.is_none());
     let saved = core.store.snapshot();
     assert!(saved.managed());
     assert!(saved.profile.mode == sing_shell::profile::Mode::Generated);
     assert!(!saved.startup.resume_core);
     drop(core);
+}
+
+#[test]
+fn config_import_commits_mode_and_revokes_old_resume_only_after_validation() {
+    let directory = Store::new();
+    let core = support::TestCore::open(directory.root.join("session")).unwrap();
+    core.select_core(std::path::Path::new(env!("CARGO_BIN_EXE_core-fixture")))
+        .unwrap();
+    let config = directory.root.join("config.json");
+    std::fs::write(&config, "{}").unwrap();
+    core.import_config(&config).unwrap();
+    core.store.resume(true).unwrap();
+    let before = core.store.snapshot();
+    let invalid = directory.root.join("invalid.json");
+    std::fs::write(&invalid, r#"{"invalid":true}"#).unwrap();
+    assert!(core.import_config(&invalid).is_err());
+    let failed = core.store.snapshot();
+    assert_eq!(failed.nodes_revision, before.nodes_revision);
+    assert_eq!(failed.config_path, before.config_path);
+    assert!(failed.startup.resume_core);
+    core.import_config(&config).unwrap();
+    let saved = core.store.snapshot();
+    assert_eq!(saved.nodes_revision, before.nodes_revision + 1);
+    assert!(!saved.startup.resume_core);
+    assert!(saved.profile.mode == sing_shell::profile::Mode::ExternalConfig);
+    assert!(core.runtime.snapshot().pid.is_none());
+}
+
+#[test]
+fn a_stale_return_to_tun_does_not_change_configuration_or_resume_intent() {
+    let directory = Store::new();
+    let core = support::TestCore::open(directory.root.join("session")).unwrap();
+    core.store.resume(true).unwrap();
+    let before = core.store.snapshot();
+    assert!(core.session.use_tun(before.nodes_revision + 1).is_err());
+    let after = core.store.snapshot();
+    assert_eq!(after.nodes_revision, before.nodes_revision);
+    assert!(after.startup.resume_core);
+    assert!(after.profile.mode == sing_shell::profile::Mode::ExternalConfig);
+}
+
+#[test]
+fn a_stale_config_selection_cannot_commit_after_the_file_dialog() {
+    let directory = Store::new();
+    let core = support::TestCore::open(directory.root.join("session")).unwrap();
+    let saved = core.store.snapshot();
+    let config = directory.root.join("config.json");
+    std::fs::write(&config, "{}").unwrap();
+    core.store
+        .profile(saved.nodes_revision, |_| Ok(()))
+        .unwrap();
+    assert!(core
+        .session
+        .import_config(&config, saved.nodes_revision, saved.core_revision)
+        .is_err());
+    assert!(core.store.snapshot().pending_config_path.is_none());
+    assert!(core.store.snapshot().config_path.is_none());
 }

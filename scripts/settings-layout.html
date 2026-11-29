@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <title>顶部与设置布局回归</title>
+  <h1>顶部与设置布局回归</h1>
+  <pre id="results" role="status">正在检查真实页面…</pre>
+  <div id="preview" style="overflow: auto"></div>
+  <script type="module">
+    const results = document.querySelector("#results"),
+      passed = [];
+    const cases = [
+      ["默认", 960, 720],
+      ["最小窗口", 620, 560],
+      ["断点左侧", 760, 560],
+      ["断点右侧", 761, 560],
+      ["高窗口", 1280, 900],
+      ["放大文字", 960, 720, "large"],
+      ["兼容配置", 620, 560, "raw"],
+      ["macOS 留白", 620, 560, "mac"],
+    ];
+    const assert = (ok, message) => {
+      if (!ok) throw Error(message);
+    };
+    try {
+      for (const [name, width, height, variant] of cases) {
+        results.textContent = [...passed, `正在检查：${name}`].join("\n");
+        const frame = document.createElement("iframe");
+        frame.width = width;
+        frame.height = height;
+        frame.style.border = "0";
+        frame.src = variant === "raw" ? "/?routingScenario=readonly" : "/";
+        const loaded = new Promise((resolve) => (frame.onload = resolve));
+        document.querySelector("#preview").replaceChildren(frame);
+        await loaded;
+        const doc = frame.contentDocument,
+          win = frame.contentWindow;
+        async function until(check) {
+          const deadline = Date.now() + 5000;
+          while (!check()) {
+            assert(Date.now() < deadline, `${name}：初始化或保存超时`);
+            await new Promise((resolve) => setTimeout(resolve, 25));
+          }
+        }
+        await until(
+          () =>
+            doc.querySelector("#nodes-count")?.textContent &&
+            doc.querySelector("#login-status")?.textContent === "未开启",
+        );
+        if (variant === "large") doc.documentElement.style.fontSize = "20px";
+        if (variant === "mac") doc.documentElement.classList.add("macos");
+        doc.querySelector("#nav-settings").click();
+        await until(() => !doc.querySelector("#settings-panel").hidden);
+        assert(
+          !doc.querySelector("#settings-nav, #profile-mode, details.app-menu"),
+          `${name}：残留旧分类或菜单`,
+        );
+        assert(
+          doc.querySelector(".app-identity")?.tagName === "DIV",
+          `${name}：品牌仍可交互`,
+        );
+        assert(
+          doc.querySelector("#ipv4-compatibility").closest(".topbar"),
+          `${name}：IPv4 不在顶部`,
+        );
+        assert(
+          doc.querySelector("#quit-app").closest("#settings-panel"),
+          `${name}：退出入口缺失`,
+        );
+        assert(
+          /Sing Shell \d+\./.test(
+            doc.querySelector("#app-update-version").textContent,
+          ),
+          `${name}：版本丢失`,
+        );
+        const box = (element) => element.getBoundingClientRect();
+        const main = doc.querySelector("main"),
+          topbar = doc.querySelector(".topbar");
+        const checkLayout = () => {
+          assert(
+            main.scrollWidth <= main.clientWidth,
+            `${name}：主区域横向溢出`,
+          );
+          assert(
+            doc.documentElement.scrollWidth <= width,
+            `${name}：页面横向溢出`,
+          );
+          assert(
+            doc.documentElement.scrollHeight <= height,
+            `${name}：滚动逸出主区域`,
+          );
+          assert(
+            Math.abs(box(main).top - box(topbar).bottom) <= 1,
+            `${name}：主体未跟随顶部高度`,
+          );
+          for (const id of [
+            "ipv4-compatibility",
+            "start",
+            "stop",
+            "apply-connection",
+          ]) {
+            const control = doc.getElementById(id);
+            if (!control.hidden)
+              assert(
+                box(control).right <= width && box(control).left >= 0,
+                `${name}：${id} 不可达`,
+              );
+          }
+        };
+        if (variant === "raw") {
+          assert(
+            doc.querySelector("#ipv4-compatibility").disabled,
+            `${name}：兼容态仍可改 IPv4`,
+          );
+          assert(
+            doc.querySelector("#config-compatibility").open,
+            `${name}：兼容配置没有展示`,
+          );
+          doc.querySelector("#return-tun").click();
+          await until(() => !doc.querySelector("#ipv4-compatibility").disabled);
+          assert(
+            !doc.querySelector("#return-tun").getClientRects().length,
+            `${name}：返回后状态错误`,
+          );
+        } else {
+          doc.querySelector("#ipv4-compatibility").click();
+          await until(
+            () =>
+              !doc.querySelector("#ipv4-compatibility").disabled &&
+              doc
+                .querySelector("#connection-settings-result")
+                .textContent.startsWith("已保存"),
+          );
+          const summary = doc.querySelector("#config-compatibility > summary");
+          summary.click();
+          assert(
+            doc.querySelector("#choose-config").getClientRects().length,
+            `${name}：导入入口不可见`,
+          );
+          summary.click();
+        }
+        checkLayout();
+        main.scrollTop = main.scrollHeight;
+        assert(
+          box(doc.querySelector("#quit-app")).bottom <= box(main).bottom,
+          `${name}：退出不可达`,
+        );
+        passed.push(`通过：${name}（${width}×${height}）`);
+      }
+      document.documentElement.dataset.result = "passed";
+      results.textContent = [...passed, `${cases.length} 项全部通过`].join(
+        "\n",
+      );
+    } catch (error) {
+      document.documentElement.dataset.result = "failed";
+      results.textContent = [...passed, `失败：${error.message}`].join("\n");
+    }
+  </script>
+</html>

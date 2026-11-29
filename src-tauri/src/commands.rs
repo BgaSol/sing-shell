@@ -304,11 +304,11 @@ pub(crate) async fn use_managed_core(app: State<'_, App>) -> Result<Receipt, Str
         .map_err(|e| e.to_string())?
 }
 #[tauri::command]
-pub(crate) fn choose_file(
+pub(crate) async fn choose_file(
     kind: String,
     handle: tauri::AppHandle,
-    app: State<App>,
-) -> Result<(), String> {
+    app: State<'_, App>,
+) -> Result<bool, String> {
     if !["core", "config"].contains(&kind.as_str()) {
         return Err("未知文件类型".into());
     }
@@ -323,6 +323,8 @@ pub(crate) fn choose_file(
     }
     let app = app.inner().clone();
     let generation = app.core.generation();
+    let saved = app.store.snapshot();
+    let (send, receive) = tokio::sync::oneshot::channel();
     let dialog = if kind == "core" {
         handle
             .dialog()
@@ -340,27 +342,40 @@ pub(crate) fn choose_file(
     dialog.pick_file(move |path| {
         app.dialog_open.store(false, Ordering::Release);
         if app.gate.closing() || app.core.generation() != generation {
+            let _ = send.send(Err("文件选择已过期，请重新选择".into()));
             return;
         }
         if let Some(path) = path {
             tauri::async_runtime::spawn_blocking(move || {
-                let result = path
-                    .into_path()
-                    .map_err(|e| e.to_string())
-                    .and_then(|path| {
-                        if kind == "core" {
-                            app.session.select_core(&path)
-                        } else {
-                            app.session.import_config(&path)
-                        }
-                    });
-                if let Err(error) = result {
-                    app.runtime.report(error);
-                }
+                let current = app.store.snapshot();
+                let result = if current.nodes_revision != saved.nodes_revision
+                    || current.core_revision != saved.core_revision
+                {
+                    Err("核心或节点已改变，请重新选择文件".into())
+                } else {
+                    path.into_path()
+                        .map_err(|e| e.to_string())
+                        .and_then(|path| {
+                            if kind == "core" {
+                                app.session.select_core(&path)
+                            } else {
+                                app.session.import_config(
+                                    &path,
+                                    saved.nodes_revision,
+                                    saved.core_revision,
+                                )
+                            }
+                        })
+                };
+                let _ = send.send(result.map(|()| true));
             });
+        } else {
+            let _ = send.send(Ok(false));
         }
     });
-    Ok(())
+    receive
+        .await
+        .map_err(|_| "文件选择未能完成，请重试".to_string())?
 }
 #[tauri::command]
 pub(crate) fn update_snapshot(app: State<App>) -> sing_shell::updates::service::Snapshot {
@@ -410,13 +425,12 @@ pub(crate) fn set_download_network(
     Ok(saved.public())
 }
 #[tauri::command]
-pub(crate) async fn session_switch_mode(
-    mode: sing_shell::profile::Mode,
+pub(crate) async fn session_use_tun(
     expected_revision: u64,
     app: State<'_, App>,
 ) -> Result<sing_shell::profile::service::Snapshot, String> {
     let session = app.session.clone();
-    tauri::async_runtime::spawn_blocking(move || session.switch_mode(mode, expected_revision))
+    tauri::async_runtime::spawn_blocking(move || session.use_tun(expected_revision))
         .await
         .map_err(|e| e.to_string())?
 }

@@ -828,7 +828,9 @@ function bootstrap(appVersion) {
         case "check_updates":
         case "core_maintenance":
           return;
-        case "session_switch_mode":
+        case "session_use_tun":
+          if (args.expectedRevision !== settings.nodesRevision)
+            throw Error("节点修订冲突");
           runtime.pid = null;
           runtime.status = "stopped";
           coreState.phase = "stopped";
@@ -836,12 +838,14 @@ function bootstrap(appVersion) {
           coreState.canImport = true;
           coreState.sessionId = null;
           coreState.activity = null;
-        case "profile_mode":
-          settings.profile.mode = args.mode;
-          coreState.canSelectNode = args.mode === "generated";
-          coreState.canConnect = args.mode === "generated";
+          settings.profile.mode = "generated";
+          coreState.canSelectNode = true;
+          coreState.canConnect = true;
+          settings.startup.resumeCore = false;
           settings.nodesRevision++;
           return;
+        case "choose_file":
+          return false;
         case "activity_snapshot":
           return readActivity(args.query);
         case "read_events":
@@ -917,6 +921,10 @@ const server = await createServer({
         ];
       },
       configureServer(server) {
+        server.middlewares.use("/__settings-layout", (_req, res) => {
+          res.setHeader("Content-Type", "text/html; charset=utf-8");
+          res.end(readFileSync("scripts/settings-layout.html", "utf8"));
+        });
         server.middlewares.use("/__node-layout", (_req, res) => {
           res.setHeader("Content-Type", "text/html; charset=utf-8");
           res.end(readFileSync("scripts/node-layout.html", "utf8"));

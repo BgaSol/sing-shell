@@ -59,7 +59,9 @@ impl TestCore {
         self.session.select_core(path)
     }
     pub fn import_config(&self, path: &Path) -> Result<(), String> {
-        self.session.import_config(path)
+        let saved = self.store.snapshot();
+        self.session
+            .import_config(path, saved.nodes_revision, saved.core_revision)
     }
     pub fn start(&self) -> Result<(), String> {
         let result = self.session.start();

@@ -180,58 +180,45 @@ button,
 .tag {
   font-variant-numeric: tabular-nums;
 }
+#app-shell {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+}
 .topbar {
-  height: 48px;
+  min-height: 48px;
   display: flex;
   align-items: stretch;
   border-bottom: 2px solid var(--line);
   background: var(--paper);
 }
-.app-menu {
+.app-identity {
   width: 144px;
   flex-shrink: 0;
   position: relative;
   background: var(--side);
   border-right: 2px solid var(--line);
 }
-.app-menu > summary {
-  height: 46px;
+.app-brand {
+  min-height: 46px;
   display: flex;
   align-items: center;
   gap: 7px;
   padding: 0 12px;
-  cursor: pointer;
-  list-style: none;
-}
-.app-menu > summary::-webkit-details-marker {
-  display: none;
-}
-.app-menu-content {
-  position: absolute;
-  z-index: 5;
-  top: 48px;
-  left: 8px;
-  min-width: 190px;
-  display: grid;
-  gap: 8px;
-  padding: 12px;
-  background: var(--paper);
-  border: 2px solid var(--line);
-  border-radius: var(--radius);
-}
-.app-menu-content span {
-  font-size: 12px;
+  user-select: none;
 }
 .connection-bar {
   flex: 1;
   min-width: 0;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  padding: 0 12px;
+  padding: 6px 12px;
 }
 .connection-copy {
   min-width: 0;
+  flex: 1 1 60px;
 }
 .connection-copy strong {
   display: block;
@@ -253,6 +240,25 @@ button,
   align-self: stretch;
   flex: 1;
   min-width: 12px;
+}
+.topbar-connection-settings {
+  display: contents;
+}
+.topbar-ipv4 {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.topbar-setting-result {
+  order: 1;
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 12px;
+}
+.topbar-setting-result:empty {
+  display: none;
 }
 #status {
   font-size: 11px;
@@ -291,14 +297,13 @@ button,
 .macos .window-controls {
   display: none;
 }
-.macos .app-menu {
+.macos .app-identity {
   width: 125px;
 }
 .macos .app-layout {
   grid-template-columns: 144px minmax(0, 1fr);
 }
 .app-layout {
-  height: calc(100dvh - 48px);
   display: grid;
   grid-template-columns: 144px minmax(0, 1fr);
   min-height: 0;
@@ -590,6 +595,29 @@ main > * {
 .settings-page {
   max-width: 760px;
 }
+.settings-page > .section-heading {
+  margin-top: 20px;
+}
+.settings-compatibility {
+  margin-block: 14px;
+  padding-block: 12px;
+  border-block: 1px solid #b8b3a1;
+}
+.settings-compatibility > summary {
+  font-weight: 600;
+}
+.settings-compatibility > .hint {
+  margin-top: 8px;
+}
+.settings-compatibility .setting-row {
+  flex-wrap: wrap;
+}
+.settings-compatibility .actions {
+  margin-left: auto;
+}
+.settings-quit-row {
+  margin-top: 16px;
+}
 .setting-row {
   display: flex;
   align-items: center;
@@ -843,18 +871,18 @@ input[type="file"]::file-selector-button {
   .app-layout {
     grid-template-columns: 116px minmax(0, 1fr);
   }
-  .app-menu {
+  .app-identity {
     width: 116px;
   }
-  .app-menu strong {
+  .app-identity strong {
     font-size: 12px;
   }
-  .app-menu img {
+  .app-identity img {
     width: 22px;
     height: 22px;
   }
   .connection-bar {
-    padding: 0 8px;
+    padding: 6px 8px;
     gap: 7px;
   }
   .connection-copy strong {
@@ -905,12 +933,6 @@ input[type="file"]::file-selector-button {
   }
   .switch {
     min-height: 44px;
-  }
-  .topbar {
-    height: 48px;
-  }
-  .app-layout {
-    height: calc(100dvh - 48px);
   }
 }
 @media (prefers-reduced-motion: reduce) {

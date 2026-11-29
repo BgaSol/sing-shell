@@ -31,11 +31,11 @@ random.rs 复用 Rustls/Ring 的安全随机源，统一生成 24 字节、48 �
 
 controller.rs 独占控制线程、通道与关闭意图，以 Absent/Opening/Ready/Closing 区分控制会话；业务 Phase 仍表达网络。状态与本应用网络占用由同一路径发布，排队操作、准备、真实进程、清理和退出未确认均不能提前解除占用。空闲 Ready 可解除本应用占用，worker 持有的保护目录 Lease 则直到最终退出才释放。只读查询不创建控制会话。
 
-entry.rs 在身份握手后取得 Lease，再发送 Owned 或有界 Rejected 启动应答；Busy 不等于本实例的残留。新 Owned 会话先通过 Stop 完成正式/解析残留和目录恢复，再允许 CoreBegin/Start。停止、失败和退出共用 worker 的 release_connection，清理成功后释放实际上下文和日志密钥副本；失败保留原资源供重试。SessionService 明确普通断开与 shutdown，模式只保留 switch_mode，退出/更新统一由 lifecycle 调用 shutdown；最终关闭和析构不重新提权。
+entry.rs 在身份握手后取得 Lease，再发送 Owned 或有界 Rejected 启动应答；Busy 不等于本实例的残留。新 Owned 会话先通过 Stop 完成正式/解析残留和目录恢复，再允许 CoreBegin/Start。停止、失败和退出共用 worker 的 release_connection，清理成功后释放实际上下文和日志密钥副本；失败保留原资源供重试。SessionService 明确普通断开与 shutdown，兼容配置导入和返回 TUN 的 use_tun 统一编排上下文转换，退出/更新统一由 lifecycle 调用 shutdown；最终关闭和析构不重新提权。
 
 ## 状态与前端
 
-四页为节点、分流、活动、设置，设置采用常规/更新/高级页内分类。main.ts 只装配，api.ts/ contracts.ts 分开公开 IPC 与类型，app-state.ts 独占配置读取合并。写中触发刷新会强制再读，旧响应不能覆盖写后结果；轻量会话携带修订，变化才读取配置。活动和日志按当前视图与窗口可见性读取。Logs 在 Rust 统一处理 UTF-8、ANSI 和可见文本脱敏，只存有限色名的文字片段；原始 stdout capture 与展示隔离。前端日志读取和 DOM 独立于连接/会话事件，复用主时钟，代次失效丢弃迟到页，暂停不继续拉取。
+四页为节点、分流、活动、设置，设置为连续单页。main.ts 只装配，settings.ts 组合启动、更新及原始配置兼容模块，shell.ts 只管理顶部连接与全局反馈；connection-settings.ts 管理全局 IPv4 保存。api.ts/ contracts.ts 分开公开 IPC 与类型，app-state.ts 独占配置读取合并。写中触发刷新会强制再读，旧响应不能覆盖写后结果；轻量会话携带修订，变化才读取配置。活动和日志按当前视图与窗口可见性读取。Logs 在 Rust 统一处理 UTF-8、ANSI 和可见文本脱敏，只存有限色名的文字片段；原始 stdout capture 与展示隔离。前端日志读取和 DOM 独立于连接/会话事件，复用主时钟，代次失效丢弃迟到页，暂停不继续拉取。
 
 节点页的 node-model.ts 只派生来源内筛选和显示顺序，node-subscriptions.ts 管理表单、操作回执与取消。节点和来源按钮保持稳定 DOM，任务进度复用既有时钟单独读取，不重建表单。保存成功与后续重读错误分别处理。订阅使用普通权限 reqwest 直访地址，禁用更新镜像和隐式代理选择；SubscriptionFetch 纳入现有退出等待，NodeRemoval 串行接纳断开与删除，Stop / Quit 保持优先。
 
@@ -51,7 +51,9 @@ routing-row.ts 统一普通规则与默认规则的六列 DOM 和直接控件状
 
 Modal 管理唯一编辑会话与提交回调，不承载表单 DSL。退出先冻结包含顶部栏在内的状态操作，等待保存，再处理当前编辑；保留 documentId/requestId 预检和 Admission 关闭/等待/释放顺序。收起不丢弃内容，自绘关闭按钮仍触发原生 CloseRequested。
 
-SessionService 的模式转换先检查目标资格，再真实停止、清理和校对修订，最后原子保存模式与恢复意图。切回节点模式需可验证官方核心；缺失时明确要求先准备，不提交半成品。失败显示旧模式与真实停止结果，不自动重启。
+SessionService 的返回 TUN 用例先检查目标资格，再真实停止、清理和校对修订，最后原子保存模式与恢复意图；缺失官方核心时明确要求先准备，不提交半成品。配置导入在 Selection 门禁内核对文件框快照的节点/核心修订，CoreService 只验证路径对应配置，SessionService 完整关闭空闲授权会话后提交配置、兼容事实和撤销旧恢复意图。文件选择 IPC 等待原生回调及实际业务完成，区分取消和提交，不把打开文件框当成导入成功。失败保持有效设置和真实停止结果，不自动重启。
+
+IPv4 保留独立 connectionRevision 和一个在途保存；写入回执确认偏好，统一配置读取更新全局快照。写成功但刷新失败与写失败分别反馈，等待该次失败保存的连接请求中止，退出只等待收尾。实际运行使用 worker 返回的选项和服务端指纹，托盘按后端接纳快照冻结输入，不依赖网页任务队列。
 
 ## 持久化与恢复
 

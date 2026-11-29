@@ -90,8 +90,12 @@ fn smoke_core_recovery(app: &App) -> Result<(), String> {
     if app.runtime.snapshot().pid.is_some() {
         return Err("初始化不应自动运行核心".into());
     }
-    app.session
-        .import_config(&app.store.root.join("recovery-config.json"))?;
+    let saved = app.store.snapshot();
+    app.session.import_config(
+        &app.store.root.join("recovery-config.json"),
+        saved.nodes_revision,
+        saved.core_revision,
+    )?;
     app.session.start()?;
     let runtime = app.runtime.snapshot();
     app.session.stop()?;
@@ -402,7 +406,7 @@ fn main() {
             cancel_update,
             set_automatic_updates,
             set_download_network,
-            session_switch_mode,
+            session_use_tun,
             test_update_mirror,
             builtin_mirrors,
             request_restart,
