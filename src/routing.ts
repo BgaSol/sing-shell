@@ -21,7 +21,8 @@ export function createRouting(
 ) {
   let snapshot: Snapshot | null = null,
     removed: RemovedRule | null = null,
-    message = "";
+    message = "",
+    networkBusy = false;
   let failure: { target: RowTarget; message: string } | null = null;
   const edits = new RoutingEdits(core.changeRouting, changed);
   const list = element("policy-list"),
@@ -34,6 +35,8 @@ export function createRouting(
     snapshot.settings.profile.mode === "generated" &&
     !snapshot.storageError &&
     !snapshot.closing &&
+    snapshot.core.canEditConnection !== false &&
+    !networkBusy &&
     !edits.pending &&
     !edits.blocked;
   const rows = new Map<string, ReturnType<typeof createRow>>();
@@ -78,11 +81,7 @@ export function createRouting(
       const saved = await task;
       if (change.kind === "remove") removed = saved.removed;
       if (change.kind === "restore") removed = null;
-      message = edits.refreshFailed
-        ? "已保存，状态刷新失败，正在重试读取"
-        : snapshot?.runtime.pid
-          ? "已保存，应用并重连后生效"
-          : "已保存，下次连接生效";
+      message = edits.refreshFailed ? "已保存，状态刷新失败，正在重试读取" : "";
     } finally {
       draw();
       if (
@@ -274,13 +273,22 @@ export function createRouting(
         reorder.cancel();
       if (wasBlocked && !edits.blocked) {
         failure = null;
-        message = "状态已确认，请核对列表后继续";
+        message = "";
       } else if (refreshFailed && !edits.pending) {
         edits.refreshFailed = false;
-        message = snapshot.runtime.pid
-          ? "已保存，应用并重连后生效"
-          : "已保存，下次连接生效";
+        message = "";
       }
+      draw();
+    },
+    reset: () => {
+      edits.reset();
+      failure = removed = null;
+      message = "";
+    },
+    setNetworkBusy(value: boolean) {
+      if (networkBusy === value) return;
+      networkBusy = value;
+      if (value) reorder.cancel();
       draw();
     },
     cancelInteraction: reorder.cancel,
@@ -288,6 +296,8 @@ export function createRouting(
     wait: async () => {
       reorder.cancel();
       if (edits.pending) await edits.pending;
+      if (edits.refreshFailed)
+        throw Error("分流已保存，状态尚未确认，请等待读取恢复");
       if (edits.blocked) throw Error("分流保存结果尚未确认，请等待读取恢复");
     },
   };

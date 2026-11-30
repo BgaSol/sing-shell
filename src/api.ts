@@ -81,7 +81,7 @@ export const core = {
     invoke<LogReadPage>("read_logs", { cursor, until, limit }),
   events: (after: number, limit = 100) =>
     invoke<SessionEvent[]>("read_events", { after, limit }),
-  action: (action: "start" | "stop" | "check" | "apply") =>
+  action: (action: "start" | "stop" | "check" | "reconnect") =>
     invoke("core_action", { action }),
   choose: (kind: "core" | "config") => invoke<boolean>("choose_file", { kind }),
   ready: (document: string) => invoke("frontend_ready", { document }),

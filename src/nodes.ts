@@ -1,3 +1,4 @@
+import type { ConnectionActions } from "./connection-actions";
 import { connectionReady } from "./session-model";
 import { core, type Snapshot, type NodeSummary } from "./api";
 import { el, element, button, empty, copyable } from "./dom";
@@ -11,14 +12,13 @@ export function createNodes(
   modal: Modal,
   changed: () => Promise<void>,
   error: (e: unknown) => void,
-  beforeNetwork: () => Promise<void>,
+  actions: ConnectionActions,
 ) {
   let snapshot: Snapshot | null = null,
     tag = "全部",
     search = "",
     limit = 100,
-    signature = "",
-    busy = false;
+    signature = "";
   let source = "all",
     sourceSignature = "";
   try {
@@ -52,21 +52,6 @@ export function createNodes(
       /* Optional browsing preference. */
     }
     draw();
-  }
-  async function connect(id: string) {
-    if (busy) return;
-    busy = true;
-    draw();
-    try {
-      await beforeNetwork();
-      await core.connect(id);
-      await changed();
-    } catch (e) {
-      error(e);
-    } finally {
-      busy = false;
-      draw();
-    }
   }
   function edit(node: NodeSummary) {
     if (!snapshot) return;
@@ -154,7 +139,8 @@ export function createNodes(
   }
   function draw() {
     if (!snapshot) return;
-    const s = snapshot;
+    const s = snapshot,
+      busy = actions.pending;
     const key = JSON.stringify([
       s.settings.nodesRevision,
       s.core.runningNode?.id,
@@ -337,7 +323,7 @@ export function createNodes(
       editButton.setAttribute("aria-label", `编辑 ${accessibleName}`);
       const play = button(
         current ? "重新连接" : s.runtime.pid ? "切换" : "连接",
-        () => void connect(node.id),
+        () => void actions.connect({ action: "connect", nodeId: node.id }),
         "play-button",
       );
       play.setAttribute(
@@ -347,7 +333,7 @@ export function createNodes(
       play.disabled = busy || !s.core.canConnect;
       row.append(regionMark(description.region), info);
       if (node.origin.kind === "manual") row.append(editButton);
-      if (!current || s.core.runningNodeState === "updated") row.append(play);
+      if (!current) row.append(play);
       rows.set(node.id, { element: row, signature: rowSignature });
       rendered.push(row);
     }
@@ -400,6 +386,7 @@ export function createNodes(
     draw();
   };
   return {
+    clearNotice: () => notice(""),
     render(s: Snapshot) {
       snapshot = s;
       subscriptions.render(s);

@@ -216,7 +216,10 @@ function bootstrap(appVersion) {
     canSelectNode: true,
     canConnect: true,
     canStop: false,
-    canApply: false,
+    canReconnect: false,
+    canEditConnection: true,
+    reconnectBlockedReason: null,
+    connectionAction: null,
     canImport: true,
     canRetry: true,
     authorizationStage: null,
@@ -244,10 +247,17 @@ function bootstrap(appVersion) {
   let exitRequest = null,
     pending = null;
   const events = [];
+  let applied = null;
+  const effective = () => JSON.stringify([
+    coreState.runningNode ? settings.profile.nodes.find(n=>n.id===coreState.runningNode.id)?.id : null,
+    { ...settings.profile.routing, policies: settings.profile.routing.policies.filter(p=>p.enabled).map(p=>({...p, name:""})) },
+    settings.profile.connection,
+  ]);
   const snapshot = () => ({
     settings: clone(settings),
     core: {
       ...clone(coreState),
+      pendingChanges: !!runtime.pid && applied !== effective(),
       runningNode: coreState.runningNode ? {
         ...clone(coreState.runningNode),
         name: settings.profile.nodes.find(n=>n.id===coreState.runningNode.id)?.name ?? coreState.runningNode.name,
@@ -277,7 +287,7 @@ function bootstrap(appVersion) {
     if (!node) throw Error("节点不存在");
     coreState.runningNode = clone(node);
     coreState.runningNodeState = "current";
-    coreState.canApply = true;
+    coreState.canReconnect = true;
     coreState.runningConnectionOptions = clone(settings.profile.connection);
     coreState.runningBypass = settings.profile.routing.policies.some(
       (p) => p.enabled && p.bypassTun,
@@ -286,6 +296,7 @@ function bootstrap(appVersion) {
     coreState.canImport = false;
     coreState.phase = "running";
     coreState.pendingChanges = false;
+    applied = effective();
     runtime.pid = 12345;
     runtime.status = "running";
     runtime.version = "1.14.4";
@@ -555,7 +566,7 @@ function bootstrap(appVersion) {
         }
         case "subscription_rename": {const source=settings.profile.subscriptions.find(s=>s.id===args.id);if(!source)throw Error("订阅已删除");source.name=args.name;source.revision++;settings.nodesRevision++;return;}
         case "subscription_remove": {
-          if(args.disconnect){coreState.runningNode=null;coreState.runningNodeState="none";coreState.canApply=false;coreState.canStop=false;coreState.phase="stopped";runtime.pid=null;runtime.status="stopped";}
+          if(args.disconnect){coreState.runningNode=null;coreState.runningNodeState="none";coreState.canReconnect=false;coreState.canStop=false;coreState.phase="stopped";runtime.pid=null;runtime.status="stopped";}
           settings.profile.subscriptions=settings.profile.subscriptions.filter(s=>s.id!==args.id);settings.profile.nodes=settings.profile.nodes.filter(n=>n.origin.kind!=="subscription"||n.origin.id!==args.id);settings.nodesRevision++;return;
         }
         case "plugin:app|version":
@@ -663,7 +674,8 @@ function bootstrap(appVersion) {
             runtime.pid = null;
             runtime.status = "stopped";
           }
-          if (args.action === "apply") {
+          if (args.action === "reconnect") {
+            applied = effective();
             coreState.pendingChanges = false;
             coreState.runningConnectionOptions = clone(
               settings.profile.connection,

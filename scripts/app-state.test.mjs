@@ -74,3 +74,35 @@ test("session reads cannot replace configuration with another domain revision", 
   );
   assert.equal(reader.value.settings.startup.restoreCoreOnLaunch, true);
 });
+
+test("failed full reads cannot reconcile writes using cached settings from a session poll", async () => {
+  let fail = false;
+  const settings = {
+    nodesRevision: 1,
+    routingRevision: 1,
+    coreRevision: 1,
+    preferencesRevision: 1,
+    connectionRevision: 1,
+    startup: {},
+  };
+  const reader = new ConfigurationReader(
+    async () => {
+      if (fail) throw Error("read failed");
+      return { settings };
+    },
+    () => {},
+  );
+  await reader.refresh();
+  fail = true;
+  await assert.rejects(reader.refresh());
+  assert.equal(
+    reader.updateSession({ revisions: [1, 1, 1, 1, 1], startup: {} }),
+    false,
+  );
+  fail = false;
+  await reader.refresh();
+  assert.equal(
+    reader.updateSession({ revisions: [1, 1, 1, 1, 1], startup: {} }),
+    true,
+  );
+});

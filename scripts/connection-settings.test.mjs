@@ -151,3 +151,28 @@ test("raw configuration and initialization keep the global control disabled", ()
   f.controller.render(snapshot);
   assert.equal(f.box.disabled, true);
 });
+
+test("successful saves have no persistent notice and newer confirmed settings beat a late receipt", async () => {
+  const f = fixture();
+  f.change();
+  const older = f.update(true);
+  f.update(false);
+  f.render();
+  f.saved.resolve(older);
+  await f.controller.wait();
+  assert.equal(f.box.checked, false);
+  assert.equal(f.result.textContent, "");
+});
+
+test("a recovered authoritative read clears a refresh error without saving twice", async () => {
+  const f = fixture();
+  f.refreshFails();
+  f.change();
+  f.saved.resolve(f.update(true));
+  await f.controller.wait();
+  assert.equal(f.box.disabled, true);
+  assert.match(f.result.textContent, /刷新失败/);
+  f.render();
+  assert.equal(f.box.disabled, false);
+  assert.equal(f.result.textContent, "");
+});

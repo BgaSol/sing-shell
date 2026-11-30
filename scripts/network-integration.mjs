@@ -26,7 +26,7 @@ const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function waitFile(name){const deadline=Date.now()+210_000;for(;;){try{return JSON.parse(await fs.readFile(path.join(control,name),'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;}assert.ok(Date.now()<deadline,`timeout ${name}`);await delay(100);}}
 // Publish only complete JSON commands to the native fixture's polling loop.
 async function replaceNode(id,input){const staging=path.join(control,'replace.part');await fs.writeFile(staging,JSON.stringify({id,input}));await fs.rename(staging,path.join(control,'replace.json'));return waitFile(`replace-${id}.json`);}
-async function selectNode(node,options=null){await fs.rm(path.join(control,'selection-result.json'),{force:true});const staging=path.join(control,'selection.part');await fs.writeFile(staging,JSON.stringify({node,options}));await fs.rename(staging,path.join(control,'selection.json'));return waitFile('selection-result.json');}
+async function selectNode(node,options=null,current=null,reconnect=false){await fs.rm(path.join(control,'selection-result.json'),{force:true});const staging=path.join(control,'selection.part');await fs.writeFile(staging,JSON.stringify({node,options,current,reconnect}));await fs.rename(staging,path.join(control,'selection.json'));return waitFile('selection-result.json');}
 async function tcpEcho(host,port){await new Promise((resolve,reject)=>{const socket=net.connect({host,port});socket.setTimeout(8000,()=>socket.destroy(Error('TCP tunnel timeout')));socket.on('error',reject);socket.once('connect',()=>socket.write('sing-shell-proxy'));let data='';socket.on('data',chunk=>{data+=chunk;if(data==='sing-shell-proxy'){socket.end();resolve();}});});}
 async function udpEcho(host,port){const socket=dgram.createSocket(net.isIP(host)===6?'udp6':'udp4');try{await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('UDP tunnel timeout')),8000);socket.once('error',e=>{clearTimeout(timer);reject(e);});socket.once('message',message=>{clearTimeout(timer);try{assert.equal(message.toString(),'sing-shell-udp');resolve();}catch(e){reject(e);}});socket.send('sing-shell-udp',port,host);});}finally{socket.close();}}
 function authorizedProcess(parent){
@@ -189,7 +189,20 @@ try{
   await tcpEcho('198.51.100.1',echoPort);
   await assert.rejects(()=>tcpEcho('2001:db8:198::99',echoPort));
   report.verified.push('saved compatibility option reaches the actual worker, preserves IPv4 and rejects public IPv6');
-  const applied=await selectNode(input.node,{ipv4Compatibility:false});assert.equal(applied.session.phase,'running');assert.equal(applied.session.runtime.error,null);assert.equal(applied.session.runningNode.id,compatibilityResult.session.runningNode.id);assert.notEqual(applied.settings.profile.selectedNode,applied.session.runningNode.id);assert.equal(applied.session.pendingChanges,false);assert.equal(applied.session.runningConnectionOptions.ipv4Compatibility,false);for(const address of ['198.51.100.1','2001:db8:198::99'])await tcpEcho(address,echoPort);report.verified.push('applying saved settings reconnects the actual running node, preserves a different selected node and restores dual-stack forwarding');
+  let applied=await selectNode(input.node,{ipv4Compatibility:false});assert.equal(applied.session.phase,'running');assert.equal(applied.session.runtime.error,null);assert.equal(applied.session.runningNode.id,compatibilityResult.session.runningNode.id);assert.notEqual(applied.settings.profile.selectedNode,applied.session.runningNode.id);assert.equal(applied.session.pendingChanges,false);assert.equal(applied.session.runningConnectionOptions.ipv4Compatibility,false);for(const address of ['198.51.100.1','2001:db8:198::99'])await tcpEcho(address,echoPort);report.verified.push('applying saved settings reconnects the actual running node, preserves a different selected node and restores dual-stack forwarding');
+
+  const changedCurrent={...replacement.node,spec:{...replacement.node.spec,server_port:proxyPort}};
+  const refreshedCurrent=await selectNode(input.node,{ipv4Compatibility:false},changedCurrent);
+  assert.equal(refreshedCurrent.before.runningNodeState,'updated');assert.equal(refreshedCurrent.before.pendingChanges,true);
+  assert.equal(refreshedCurrent.session.runtime.error,null);assert.equal(refreshedCurrent.session.runningNode.id,applied.session.runningNode.id);
+  assert.equal(refreshedCurrent.session.runningNode.port,proxyPort);assert.equal(refreshedCurrent.session.pendingChanges,false);
+  assert.notEqual(refreshedCurrent.settings.profile.selectedNode,refreshedCurrent.session.runningNode.id);
+  for(const address of ['198.51.100.1','2001:db8:198::99']){await tcpEcho(address,echoPort);await udpEcho(address,echoPort);}
+  const unchangedReconnect=await selectNode(input.node,null,null,true);
+  assert.equal(unchangedReconnect.before.pendingChanges,false);assert.equal(unchangedReconnect.before.canReconnect,true);
+  assert.equal(unchangedReconnect.session.runtime.error,null);assert.equal(unchangedReconnect.session.pendingChanges,false);
+  applied=unchangedReconnect;
+  report.verified.push('unified reconnect adopts updated current-node parameters and saved options while preserving another selection; reconnect without changes remains available and refreshes bypass preparation');
 
   const oldAnswers=await lookup('example.org',{all:true});
   const addressSet=answers=>answers.map(a=>`${a.family}:${a.address}`).sort();

@@ -104,7 +104,7 @@
           const brandTop = box(doc.querySelector(".app-brand")).top;
           const savedFeedback = doc.querySelector("#connection-settings-result").textContent;
           doc.querySelector("#connection-settings-result").textContent =
-            "已保存，下次连接或应用并重连后生效；状态刷新失败：请重试。".repeat(5);
+            "已保存，暂时无法刷新状态：请重试。".repeat(5);
           assert(
             Math.abs(box(controls).top - initialTop) <= 1,
             `${name}：反馈行推动了窗口按钮`,
@@ -162,7 +162,7 @@
             "ipv4-compatibility",
             "start",
             "stop",
-            "apply-connection",
+            "reconnect",
           ]) {
             const control = doc.getElementById(id);
             if (!control.hidden)
@@ -194,7 +194,7 @@
               !doc.querySelector("#ipv4-compatibility").disabled &&
               doc
                 .querySelector("#connection-settings-result")
-                .textContent.startsWith("已保存"),
+                .textContent === "",
           );
           const summary = doc.querySelector("#config-compatibility > summary");
           summary.click();
@@ -207,7 +207,7 @@
         await checkIcons();
         checkLayout();
         assert(Math.abs(box(doc.querySelector(".sidebar")).width-(width<=760?116:144))<=1, `${name}：平台侧栏宽度错误`);
-        const start = doc.querySelector("#start"), stop = doc.querySelector("#stop"), apply = doc.querySelector("#apply-connection");
+        const start = doc.querySelector("#start"), stop = doc.querySelector("#stop"), apply = doc.querySelector("#reconnect");
         const hidden = [start.hidden, stop.hidden, apply.hidden];
         start.hidden=true; stop.hidden=false; apply.hidden=false;
         checkLayout();

@@ -293,6 +293,39 @@ fn close_seals_admission_and_cancels_real_inflight_owners() {
 }
 
 #[test]
+fn connection_edits_exclude_network_operations_but_never_exclude_stop() {
+    use sing_shell::app::{Admission, Kind};
+    use std::sync::Arc;
+    let gate = Arc::new(Admission::default());
+    let edit = gate.begin(Kind::ConnectionEdit).unwrap();
+    for kind in [
+        Kind::Runtime,
+        Kind::Selection,
+        Kind::NodeRemoval,
+        Kind::ConnectionEdit,
+    ] {
+        assert!(gate.begin(kind).is_err());
+    }
+    let metadata = gate.begin(Kind::Profile).unwrap();
+    let stop = gate.begin(Kind::Stop).unwrap();
+    assert!(gate.begin(Kind::ConnectionEdit).is_err());
+    drop(stop);
+    drop(metadata);
+    drop(edit);
+    for kind in [
+        Kind::Runtime,
+        Kind::Selection,
+        Kind::NodeRemoval,
+        Kind::Stop,
+    ] {
+        let owner = gate.begin(kind).unwrap();
+        assert!(gate.begin(Kind::ConnectionEdit).is_err());
+        drop(owner);
+    }
+    assert!(gate.begin(Kind::ConnectionEdit).is_ok());
+}
+
+#[test]
 fn unknown_settings_schema_is_preserved() {
     let directory = Directory::new();
     let original = r#"{"schemaVersion":99,"important":"preserve"}"#;

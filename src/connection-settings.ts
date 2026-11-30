@@ -7,12 +7,18 @@ export function createConnectionSettings(refresh: () => Promise<void>) {
     task: Promise<void> | null = null;
   let failure: string | null = null,
     confirmed: { revision: number; checked: boolean } | null = null,
-    uncertain = false;
+    uncertain = false,
+    refreshFailed = false,
+    networkBusy = false;
   function render(value: Snapshot) {
     snapshot = value;
     if (confirmed && value.settings.connectionRevision >= confirmed.revision)
       confirmed = null;
     if (!task) {
+      if (refreshFailed) {
+        result.textContent = "";
+        refreshFailed = false;
+      }
       box.checked =
         confirmed?.checked ??
         value.settings.profile.connection.ipv4Compatibility;
@@ -20,6 +26,8 @@ export function createConnectionSettings(refresh: () => Promise<void>) {
     }
     box.disabled =
       !!task ||
+      networkBusy ||
+      value.core.canEditConnection === false ||
       uncertain ||
       !value.core.initialized ||
       value.closing ||
@@ -33,7 +41,13 @@ export function createConnectionSettings(refresh: () => Promise<void>) {
     );
   }
   box.onchange = () => {
-    if (!snapshot || task) return;
+    if (
+      !snapshot ||
+      task ||
+      networkBusy ||
+      snapshot.core.canEditConnection === false
+    )
+      return;
     const expected =
         confirmed?.revision ?? snapshot.settings.connectionRevision,
       desired = box.checked;
@@ -45,12 +59,21 @@ export function createConnectionSettings(refresh: () => Promise<void>) {
         const saved = await core.saveConnection(expected, {
           ipv4Compatibility: desired,
         });
-        confirmed = {
-          revision: saved.connectionRevision,
-          checked: saved.profile.connection.ipv4Compatibility,
-        };
+        if (
+          snapshot &&
+          snapshot.settings.connectionRevision > saved.connectionRevision
+        ) {
+          confirmed = {
+            revision: snapshot.settings.connectionRevision,
+            checked: snapshot.settings.profile.connection.ipv4Compatibility,
+          };
+        } else if (!confirmed || saved.connectionRevision >= confirmed.revision)
+          confirmed = {
+            revision: saved.connectionRevision,
+            checked: saved.profile.connection.ipv4Compatibility,
+          };
         box.checked = confirmed.checked;
-        result.textContent = "已保存，下次连接或应用并重连后生效";
+        result.textContent = "";
       } catch (e) {
         failure = String(e);
         uncertain = true;
@@ -60,7 +83,9 @@ export function createConnectionSettings(refresh: () => Promise<void>) {
         await refresh();
         uncertain = false;
       } catch (e) {
-        result.textContent += `；状态刷新失败：${e}`;
+        refreshFailed = true;
+        uncertain = true;
+        result.textContent = `${failure ? result.textContent : "已保存"}；状态刷新失败：${e}`;
         failure ??= `状态刷新失败：${e}`;
       }
     })().finally(() => {
@@ -70,6 +95,26 @@ export function createConnectionSettings(refresh: () => Promise<void>) {
   };
   return {
     render,
+    reset: () => {
+      confirmed = null;
+      failure = null;
+      uncertain = refreshFailed = false;
+      result.textContent = "";
+    },
+    setNetworkBusy(value: boolean) {
+      networkBusy = value;
+      if (snapshot) {
+        box.disabled =
+          value ||
+          !!task ||
+          uncertain ||
+          snapshot.core.canEditConnection === false ||
+          !snapshot.core.initialized ||
+          snapshot.closing ||
+          !!snapshot.storageError ||
+          snapshot.settings.profile.mode !== "generated";
+      }
+    },
     beforeConnect: async () => {
       const pending = task;
       if (pending) await pending;

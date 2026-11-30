@@ -270,7 +270,7 @@ pub fn fixture(args: &[std::ffi::OsString]) -> Result<(), String> {
         Ok(())
     }
     let id = import_node(&application, &input.node)?;
-    application.store.connection_options(
+    application.profiles.connection_options(
         application.store.snapshot().connection_revision,
         input.options,
     )?;
@@ -341,7 +341,7 @@ pub fn fixture(args: &[std::ffi::OsString]) -> Result<(), String> {
                 input.routing.clone(),
                 application.store.snapshot().routing_revision,
             )?;
-            application.store.connection_options(
+            application.profiles.connection_options(
                 application.store.snapshot().connection_revision,
                 input.options,
             )?;
@@ -375,7 +375,7 @@ pub fn fixture(args: &[std::ffi::OsString]) -> Result<(), String> {
                     request.input.routing,
                     application.store.snapshot().routing_revision,
                 )?;
-                application.store.connection_options(
+                application.profiles.connection_options(
                     application.store.snapshot().connection_revision,
                     request.input.options,
                 )?;
@@ -393,6 +393,10 @@ pub fn fixture(args: &[std::ffi::OsString]) -> Result<(), String> {
             struct Selection {
                 node: Node,
                 options: Option<crate::profile::ConnectionOptions>,
+                #[serde(default)]
+                current: Option<Node>,
+                #[serde(default)]
+                reconnect: bool,
             }
             let request: Selection =
                 serde_json::from_slice(&std::fs::read(&selection).map_err(|e| e.to_string())?)
@@ -402,23 +406,45 @@ pub fn fixture(args: &[std::ffi::OsString]) -> Result<(), String> {
             application
                 .session
                 .select_node(id, application.store.snapshot().nodes_revision)?;
+            if let Some(current) = request.current {
+                let actual = application
+                    .session
+                    .snapshot()
+                    .running_node
+                    .ok_or("fixture has no current node")?;
+                application.store.profile(
+                    application.store.snapshot().nodes_revision,
+                    |profile| {
+                        let node = profile
+                            .nodes
+                            .iter_mut()
+                            .find(|n| n.id == actual.id)
+                            .ok_or("fixture current node missing")?;
+                        node.spec = current.spec;
+                        Ok(())
+                    },
+                )?;
+            }
+            let before = application.session.snapshot();
             if let Some(options) = request.options {
-                application.store.connection_options(
+                application.profiles.connection_options(
                     application.store.snapshot().connection_revision,
                     options,
                 )?;
-                application.session.action(super::Action::Apply)?;
+            }
+            if request.options.is_some() || request.reconnect {
+                application.session.action(super::Action::Reconnect)?;
                 let deadline = Instant::now() + Duration::from_secs(30);
                 while application.gate.runtime_busy() {
                     if Instant::now() >= deadline {
-                        return Err("fixture apply timed out".into());
+                        return Err("fixture reconnect timed out".into());
                     }
                     thread::sleep(Duration::from_millis(25));
                 }
             }
             crate::settings::write_json(
                 &input.control.join("selection-result.json"),
-                &serde_json::json!({"session":application.session.snapshot(),"settings":application.store.snapshot().public()}),
+                &serde_json::json!({"before":before,"session":application.session.snapshot(),"settings":application.store.snapshot().public()}),
             )?;
         }
         let query = input.control.join("query-activity");

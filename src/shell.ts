@@ -1,3 +1,4 @@
+import type { ConnectionActions } from "./connection-actions";
 import { authorizationLabel, connectionReady } from "./session-model";
 import { core, type Snapshot } from "./api";
 import { element } from "./dom";
@@ -5,11 +6,13 @@ import { describeNode } from "./node-region";
 import { nodeLabel } from "./node-presentation";
 export function createShell(
   changed: () => Promise<void>,
-  beforeNetwork: () => Promise<void>,
+  actions: ConnectionActions,
   navigate: (page: string) => void,
+  resetLocal: () => void,
 ) {
   let snapshot: Snapshot | null = null,
-    localError: string | null = null;
+    localError: string | null = null,
+    readIssue: string | null = null;
   let nodeSignature = "";
   const error = (reason: unknown) => {
     localError = String(reason);
@@ -25,13 +28,9 @@ export function createShell(
       error(e);
     }
   };
-  const applyConnection = () =>
-    action(async () => {
-      await beforeNetwork();
-      await core.action("apply");
-    });
-  element("apply-connection").onclick = () => void applyConnection();
-  element("stop").onclick = () => void action(() => core.action("stop"));
+  element("reconnect").onclick = () =>
+    void actions.connect({ action: "reconnect" });
+  element("stop").onclick = () => void actions.stop();
   element("start").onclick = () => {
     if (!snapshot) return;
     if (
@@ -41,25 +40,26 @@ export function createShell(
       navigate("nodes");
       return;
     }
-    void action(async () => {
-      await beforeNetwork();
-      await core.action("start");
-    });
+    void actions.connect({ action: "start" });
   };
   element("reset-settings").onclick = () =>
     void action(async () => {
       const backup = await core.reset();
+      resetLocal();
       element("reset-result").textContent = `已备份到 ${backup}`;
     });
   return {
     error,
-    applyConnection,
+    readError(reason: unknown) {
+      readIssue = reason == null ? null : String(reason);
+      if (snapshot) this.render(snapshot);
+    },
     render(s: Snapshot) {
       snapshot = s;
       const c = s.core,
         raw = s.settings.profile.mode === "externalConfig",
         running = connectionReady(s),
-        busy = s.runtimeBusy || s.closing;
+        busy = s.runtimeBusy || s.closing || actions.pending;
       const label =
         c.phase === "authorizing"
           ? authorizationLabel(c.authorizationStage)
@@ -92,8 +92,8 @@ export function createShell(
         if (node) target.replaceChildren(nodeLabel(describeNode(node.name)));
         else target.textContent = raw ? "原始配置" : "选择一个节点开始";
       }
-      element("connection-summary").textContent = c.pendingChanges
-        ? "更改待生效"
+      element("connection-summary").textContent = c.reconnectBlockedReason
+        ? c.reconnectBlockedReason
         : c.target && running
           ? `正在准备 ${c.target.name}，当前连接继续运行`
           : raw
@@ -106,18 +106,21 @@ export function createShell(
                 ? "网络尚未释放，请重试清理"
                 : "TUN";
       const stop = element<HTMLButtonElement>("stop");
-      stop.hidden = !c.canStop;
-      stop.disabled = !c.canStop;
+      stop.hidden = !c.canStop && !actions.waiting;
+      stop.disabled =
+        actions.action === "stop" || (!c.canStop && !actions.waiting);
       stop.textContent =
         c.phase === "cleanupRequired"
           ? "重试清理"
-          : !running && busy && !c.runningNode && !s.runtime.pid
+          : actions.waiting && !running
             ? "取消"
-            : raw
-              ? "停止"
-              : "断开";
+            : !running && busy && !c.runningNode && !s.runtime.pid
+              ? "取消"
+              : raw
+                ? "停止"
+                : "断开";
       const start = element<HTMLButtonElement>("start");
-      start.hidden = c.canStop;
+      start.hidden = c.canStop || actions.waiting;
       start.disabled =
         busy ||
         !!s.storageError ||
@@ -131,16 +134,34 @@ export function createShell(
         : s.settings.profile.selectedNode
           ? "连接"
           : "选择节点";
-      element("apply-connection").hidden =
-        raw || !running || (!c.pendingChanges && !c.runningBypass);
-      element<HTMLButtonElement>("apply-connection").disabled =
-        busy || !c.canApply;
-      element<HTMLButtonElement>("apply-connection").title =
-        c.runningNodeState === "removed"
-          ? "当前节点已移除，请选择其他节点连接"
-          : "应用已保存的分流和连接设置";
+      const reconnect = element<HTMLButtonElement>("reconnect");
+      reconnect.hidden =
+        raw || (!running && c.connectionAction !== "reconnect");
+      reconnect.disabled = busy || !c.canReconnect;
+      reconnect.classList.toggle("primary", c.pendingChanges);
+      reconnect.textContent =
+        c.connectionAction === "reconnect" ||
+        (actions.action === "reconnect" && !actions.waiting)
+          ? "正在重连…"
+          : "重新连接";
+      reconnect.title =
+        c.reconnectBlockedReason ??
+        (c.pendingChanges
+          ? "采用当前节点和连接设置的已保存更改"
+          : "重新连接当前节点");
+      reconnect.setAttribute(
+        "aria-description",
+        c.pendingChanges
+          ? "有已保存的更改尚未采用，重新连接后生效"
+          : "当前连接已采用保存的设置",
+      );
       const issue =
-        s.storageError ?? c.configError ?? s.runtime.error ?? localError;
+        s.storageError ??
+        c.configError ??
+        s.runtime.error ??
+        actions.issue ??
+        readIssue ??
+        localError;
       element("error").textContent = issue ?? "";
       element("error").hidden = !issue;
       element("storage-recovery").hidden = !s.storageError;

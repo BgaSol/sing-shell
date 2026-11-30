@@ -62,6 +62,10 @@ export class RoutingEdits {
     this.persist = persist;
     this.refresh = refresh;
   }
+  reset() {
+    this.revision = -1;
+    this.blocked = this.refreshFailed = false;
+  }
   observe(routing: Routing, revision: number) {
     if (this.pending && revision < this.revision) return false;
     const changed = revision !== this.revision;
