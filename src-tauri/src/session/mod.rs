@@ -5,7 +5,11 @@ use crate::{
     runtime::{self, RuntimeService, StartSpec},
     settings::{self, SettingsStore, Trial},
 };
+mod connection;
 pub mod tunnel;
+mod view;
+pub use connection::ConnectionAction;
+use connection::{ConnectionRequest, Target};
 use serde::{Deserialize, Serialize};
 use std::{
     path::Path,
@@ -18,7 +22,7 @@ pub enum Action {
     Start,
     Stop,
     Check,
-    Apply,
+    Reconnect,
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -48,7 +52,10 @@ pub struct Snapshot {
     pub can_select_node: bool,
     pub can_connect: bool,
     pub can_stop: bool,
-    pub can_apply: bool,
+    pub can_reconnect: bool,
+    pub can_edit_connection: bool,
+    pub reconnect_blocked_reason: Option<String>,
+    pub connection_action: Option<connection::ConnectionAction>,
     pub can_import: bool,
     pub runtime: runtime::RuntimeSnapshot,
     pub network: crate::platform::network::Observation,
@@ -63,6 +70,7 @@ pub struct Snapshot {
     pub phase: String,
     pub authorization_stage: Option<crate::platform::authorization::Stage>,
 }
+#[derive(Clone)]
 struct Applied {
     operation_id: u64,
     input: crate::profile::ConnectionInput,
@@ -77,7 +85,7 @@ pub struct SessionService {
     intent: Mutex<Intent>,
     tunnel: tunnel::Tunnel,
     applied: Arc<Mutex<Option<Applied>>>,
-    target: Mutex<Option<crate::profile::NodeSummary>>,
+    target: Mutex<Option<ConnectionRequest>>,
 }
 fn missing_restore_config(s: &settings::Settings) -> bool {
     s.profile.mode == crate::profile::Mode::ExternalConfig
@@ -120,129 +128,6 @@ impl SessionService {
     }
     pub fn runtime_snapshot(&self) -> runtime::RuntimeSnapshot {
         self.snapshot().runtime
-    }
-    pub fn snapshot_for(&self, settings: &settings::Settings) -> Snapshot {
-        let generated = settings.profile.mode == crate::profile::Mode::Generated;
-        let tunnel = self.tunnel.status();
-        let mut actual = self.runtime.snapshot();
-        if generated {
-            let local_error = actual.error;
-            actual = tunnel.runtime.clone();
-            actual.error = tunnel.error.clone().or(actual.error).or(local_error);
-            actual.status = tunnel.phase.runtime_status().into();
-            actual.cleanup_pending = tunnel.phase == tunnel::Phase::CleanupRequired;
-        }
-        let r = &actual;
-        let core = self.engine.snapshot();
-        let busy = self.gate.runtime_busy() || self.gate.closing() || !core.initialized;
-        let restore = self.intent.lock().unwrap().restore;
-        let applied_guard = self.applied.lock().unwrap();
-        let applied = applied_guard.as_ref().map(|a| &a.input);
-        let catalog_node = applied.as_ref().and_then(|input| {
-            settings
-                .profile
-                .nodes
-                .iter()
-                .find(|n| n.id == input.node.id)
-        });
-        let desired = applied.as_ref().and_then(|input| {
-            self.connection_for(settings, input.node.clone(), input.core_version.clone())
-                .ok()
-        });
-        Snapshot {
-            mode: settings.profile.mode,
-            session_id: tunnel.session_id.clone(),
-            target: self.target.lock().unwrap().clone(),
-            operation: tunnel.operation.clone(),
-            activity: tunnel.activity_summary.clone(),
-            can_select_node: generated
-                && !busy
-                && !r.cleanup_pending
-                && self.store.error().is_none(),
-            can_connect: generated
-                && !busy
-                && !r.cleanup_pending
-                && core.usable
-                && self.store.error().is_none(),
-            can_start: !busy
-                && r.pid.is_none()
-                && !r.cleanup_pending
-                && self.store.error().is_none()
-                && core.usable
-                && if generated {
-                    settings.profile.selected_node.is_some()
-                } else {
-                    settings.config_path.is_some()
-                },
-            can_stop: !self.gate.closing()
-                && !self.gate.stopping()
-                && (self.tunnel.network_busy()
-                    || r.pid.is_some()
-                    || r.cleanup_pending
-                    || r.status == "starting"
-                    || self.gate.runtime_busy()
-                    || matches!(restore, Restore::Waiting | Restore::Starting)),
-            can_apply: generated
-                && !busy
-                && !r.cleanup_pending
-                && r.pid.is_some()
-                && catalog_node.is_some(),
-            can_import: !busy
-                && r.pid.is_none()
-                && !r.cleanup_pending
-                && self.runtime.stopped().is_ok()
-                && self.store.error().is_none(),
-            core,
-            restore,
-            runtime: r.clone(),
-            network: tunnel.network,
-            running_node: if generated {
-                tunnel.running_node.clone().map(|node| {
-                    settings
-                        .profile
-                        .nodes
-                        .iter()
-                        .find(|n| n.id == node.id)
-                        .map(|n| {
-                            let mut actual = node.clone();
-                            actual.name = n.name.clone();
-                            actual.tags = n.tags.clone();
-                            actual
-                        })
-                        .unwrap_or(node)
-                })
-            } else {
-                None
-            },
-            running_node_state: match (applied.as_ref(), catalog_node) {
-                (Some(_), None) => "removed",
-                (Some(input), Some(node)) if input.node.spec != node.spec => "updated",
-                (Some(_), Some(_)) => "current",
-                _ => "none",
-            }
-            .into(),
-            running_connection_options: if generated {
-                tunnel.running_connection_options
-            } else {
-                None
-            },
-            running_bypass: generated && tunnel.running_bypass,
-            pending_changes: r.pid.is_some()
-                && desired.as_ref().map(|input| input.fingerprint())
-                    != applied.as_ref().map(|input| input.fingerprint()),
-            phase: if self.gate.stopping() {
-                "stopping".into()
-            } else if generated {
-                tunnel.phase.as_str().into()
-            } else {
-                r.status.clone()
-            },
-            authorization_stage: if generated {
-                tunnel.authorization_stage
-            } else {
-                None
-            },
-        }
     }
     pub fn select_core(&self, path: &Path) -> Result<(), String> {
         self.invalidate_restore();
@@ -396,7 +281,10 @@ impl SessionService {
         if matches!(action, Action::Start)
             && self.store.snapshot().profile.mode == crate::profile::Mode::Generated
         {
-            return self.connect_owned(None, op);
+            return self.connect_owned(Target::Selected, op);
+        }
+        if matches!(action, Action::Reconnect) {
+            return self.connect_owned(Target::Current, op);
         }
         self.schedule_action(action, op)
     }
@@ -408,7 +296,7 @@ impl SessionService {
         self.schedule_action(Action::Start, op)
     }
     fn schedule_action(self: &Arc<Self>, action: Action, op: Operation) -> Result<Receipt, String> {
-        if matches!(action, Action::Start | Action::Stop | Action::Apply) {
+        if matches!(action, Action::Start | Action::Stop | Action::Reconnect) {
             self.invalidate_restore();
         }
         let receipt = op.receipt();
@@ -418,7 +306,7 @@ impl SessionService {
                 Action::Start => core.start_owned(&op),
                 Action::Stop => core.stop_owned(&op),
                 Action::Check => core.check_owned(&op),
-                Action::Apply => core.apply_owned(&op),
+                Action::Reconnect => Err("原始配置请停止后重新启动".into()),
             };
             if let Err(e) = result {
                 core.runtime.report(e);
@@ -464,327 +352,6 @@ impl SessionService {
             return Err(format!("启动确认保存失败：{e}；停止结果：{stop:?}"));
         }
         Ok(())
-    }
-    fn connection_for(
-        &self,
-        settings: &settings::Settings,
-        node: crate::profile::Node,
-        version: String,
-    ) -> Result<crate::profile::ConnectionInput, String> {
-        crate::profile::ConnectionInput::from_profile(
-            &settings.profile,
-            node,
-            crate::rulesets::selected(&self.store.root, &settings.profile.routing)?,
-            version,
-        )
-    }
-    fn desired_connection(&self) -> Result<crate::profile::ConnectionInput, String> {
-        let s = self.store.snapshot();
-        self.connection_for(
-            &s,
-            s.profile
-                .selected()
-                .ok_or("请先导入并选择一个节点")?
-                .clone(),
-            s.managed
-                .active
-                .as_ref()
-                .ok_or("核心尚未就绪")?
-                .version
-                .clone(),
-        )
-    }
-    fn check_owned(&self, op: &Operation) -> Result<(), String> {
-        let s = self.store.snapshot();
-        if s.profile.mode == crate::profile::Mode::Generated {
-            let config = crate::profile::config::build_check(
-                &s.profile,
-                &self.store.root,
-                &s.managed.active.as_ref().ok_or("核心尚未就绪")?.version,
-            )?;
-            self.runtime.validate(
-                &s.selected_path(&self.store.root)?,
-                &config.path,
-                &op.cancel,
-            )
-        } else {
-            self.engine.check_local(&op.cancel)
-        }
-    }
-    pub fn select_node(&self, id: String, expected: u64) -> Result<(), String> {
-        let _op = self.gate.begin(Kind::Selection)?;
-        if !self.engine.snapshot().initialized || self.runtime_snapshot().cleanup_pending {
-            return Err("请等待初始化或完成网络清理".into());
-        }
-        self.store.select_node(&id, expected)?;
-        self.wake.notify_one();
-        Ok(())
-    }
-    pub fn connect(self: &Arc<Self>, node_id: String) -> Result<Receipt, String> {
-        let op = self.gate.begin(Kind::Runtime)?;
-        self.connect_owned(Some(node_id), op)
-    }
-    fn connect_owned(
-        self: &Arc<Self>,
-        node_id: Option<String>,
-        op: Operation,
-    ) -> Result<Receipt, String> {
-        let receipt = op.receipt();
-        let session = self.clone();
-        let settings = self.store.snapshot();
-        let core = self.engine.snapshot();
-        if settings.profile.mode != crate::profile::Mode::Generated {
-            return Err("请先停止并切换到节点模式".into());
-        }
-        if !core.initialized || !core.usable {
-            return Err("请等待官方核心就绪".into());
-        }
-        if self.runtime_snapshot().cleanup_pending {
-            return Err("请先停止并完成网络清理".into());
-        }
-        if node_id.is_none() && self.runtime_snapshot().pid.is_some() {
-            return Err("连接已经运行，请明确选择切换节点".into());
-        }
-        let id = node_id
-            .or_else(|| settings.profile.selected_node.clone())
-            .ok_or("请先选择一个节点")?;
-        let node = settings
-            .profile
-            .nodes
-            .iter()
-            .find(|n| n.id == id)
-            .ok_or("节点不存在")?
-            .clone();
-        let mut input = self.connection_for(&settings, node, String::new())?;
-        self.store.select_node(&id, settings.nodes_revision)?;
-        self.invalidate_restore();
-        self.runtime.clear_error();
-        *self.target.lock().unwrap() = Some(input.node.summary());
-        self.runtime.events.push(
-            "connection",
-            "started",
-            format!(
-                "连接节点：{}",
-                self.target.lock().unwrap().as_ref().unwrap().name
-            ),
-        );
-        tauri::async_runtime::spawn_blocking(move || {
-            let result = (|| {
-                let switching = session.tunnel.status().runtime.pid.is_some();
-                if !switching {
-                    session.ensure_stopped()?;
-                    if let Err(e) = session.engine.adopt_owned(&op) {
-                        session.engine.managed.error(e);
-                    }
-                }
-                let version = if switching {
-                    session
-                        .applied
-                        .lock()
-                        .unwrap()
-                        .as_ref()
-                        .ok_or("当前连接信息缺失")?
-                        .input
-                        .core_version
-                        .clone()
-                } else {
-                    session
-                        .store
-                        .snapshot()
-                        .managed
-                        .active
-                        .as_ref()
-                        .ok_or("请等待官方核心就绪")?
-                        .version
-                        .clone()
-                };
-                input.core_version = version;
-                session.execute_connection(&op, input, !switching)
-            })();
-            if let Err(e) = result {
-                session.runtime.report(e);
-            }
-            session.target.lock().unwrap().take();
-            drop(op);
-            session.wake.notify_one();
-        });
-        Ok(receipt)
-    }
-    fn start_tunnel_owned(
-        &self,
-        op: &Operation,
-        input: Option<crate::profile::ConnectionInput>,
-    ) -> Result<(), String> {
-        self.ensure_stopped()?;
-        if input.as_ref().is_some_and(|input| {
-            !crate::profile::catalog::eligible(&self.store.snapshot().profile, &input.node)
-        }) {
-            return Err("恢复节点已更新或移除，请重新选择节点连接".into());
-        }
-        let explicit = input.is_some();
-        if !explicit {
-            if let Err(e) = self.engine.adopt_owned(op) {
-                self.engine.managed.error(e);
-            }
-        }
-        let input = match input {
-            Some(input) => input,
-            None => self.desired_connection()?,
-        };
-        self.execute_connection(op, input, !explicit)
-    }
-    fn execute_connection(
-        &self,
-        op: &Operation,
-        mut input: crate::profile::ConnectionInput,
-        allow_core_rollback: bool,
-    ) -> Result<(), String> {
-        if self.tunnel.status().phase == tunnel::Phase::CleanupRequired {
-            return Err("请先停止并完成网络清理".into());
-        }
-        let epoch = self.intent.lock().unwrap().epoch;
-        let saved = self.store.snapshot();
-        if !saved.managed() {
-            return Err("受控 TUN 仅使用官方受管核心".into());
-        }
-        input.validate()?;
-        let reference = [
-            saved.managed.active.as_ref(),
-            saved.managed.previous.as_ref(),
-        ]
-        .into_iter()
-        .flatten()
-        .find(|r| r.version == input.core_version)
-        .ok_or("固定核心材料缺失，请手动连接")?;
-        if let Err(error) = self.engine.verify(reference, &op.cancel) {
-            if allow_core_rollback
-                && saved.managed.trial.is_some()
-                && !op.cancel.load(Ordering::Acquire)
-                && !self.gate.closing()
-                && self.engine.rollback(&error, &op.cancel)?
-            {
-                input.core_version = self
-                    .store
-                    .snapshot()
-                    .managed
-                    .active
-                    .as_ref()
-                    .ok_or("没有上一核心")?
-                    .version
-                    .clone();
-                return self
-                    .execute_connection(op, input, false)
-                    .map_err(|previous| format!("核心验证失败：{error}；上一版本：{previous}"));
-            }
-            return Err(error);
-        }
-        self.tunnel.prepare_core(&input.core_version, &op.cancel)?;
-        let expected = if saved.managed.trial.is_some() && allow_core_rollback {
-            match self.store.core(saved.core_revision, |s| {
-                s.managed.trial = Some(Trial::Starting);
-                Ok(())
-            }) {
-                Ok(saved) => saved.core_revision,
-                Err(error) => {
-                    let cleanup = self.tunnel.close();
-                    return Err(format!(
-                        "启动试用状态保存失败：{error}；停止结果：{cleanup:?}"
-                    ));
-                }
-            }
-        } else {
-            saved.core_revision
-        };
-        self.runtime.clear_error();
-        let result = self
-            .tunnel
-            .start(input.clone(), input.core_version.clone(), &op.cancel);
-        if let Err(error) = result {
-            if saved.managed.trial.is_some()
-                && allow_core_rollback
-                && self.tunnel.status().failure != Some(tunnel::Failure::CoreStart)
-            {
-                self.store.core(expected, |s| {
-                    s.managed.trial = Some(Trial::AwaitingStart);
-                    Ok(())
-                })?;
-            }
-            if allow_core_rollback
-                && saved.managed.trial.is_some()
-                && self.tunnel.status().failure == Some(tunnel::Failure::CoreStart)
-                && !op.cancel.load(Ordering::Acquire)
-                && !self.gate.closing()
-            {
-                self.tunnel.stop_connection()?;
-                if self.engine.rollback(&error, &op.cancel)? {
-                    let previous = self.store.snapshot();
-                    input.core_version = previous
-                        .managed
-                        .active
-                        .as_ref()
-                        .ok_or("没有可回退核心")?
-                        .version
-                        .clone();
-                    return self
-                        .execute_connection(op, input, false)
-                        .map_err(|e| format!("新核心失败：{error}；上一核心失败：{e}"));
-                }
-            }
-            return Err(error);
-        }
-        let intent = self.intent.lock().unwrap();
-        if intent.epoch != epoch || op.cancel.load(Ordering::Acquire) || self.gate.closing() {
-            drop(intent);
-            self.tunnel.close()?;
-            return Err("连接已取消".into());
-        }
-        let result = self.store.confirm_connection(expected, Some(input.clone()));
-        drop(intent);
-        if let Err(e) = result {
-            let cleanup = self.tunnel.close();
-            return Err(format!("启动确认保存失败：{e}；停止结果：{cleanup:?}"));
-        }
-        self.runtime.events.push(
-            "connection",
-            "succeeded",
-            format!(
-                "{} 已连接，TUN 双栈、路由和临时 DNS 已确认",
-                input.node.name
-            ),
-        );
-        let mut applied = self.applied.lock().unwrap();
-        let actual = self.tunnel.status();
-        *applied = (actual.phase == tunnel::Phase::Running && actual.runtime.pid.is_some())
-            .then_some(Applied {
-                operation_id: actual.operation_id,
-                input,
-            });
-        Ok(())
-    }
-    fn apply_owned(&self, op: &Operation) -> Result<(), String> {
-        if self.store.snapshot().profile.mode != crate::profile::Mode::Generated {
-            return Err("原始配置请停止后重新启动".into());
-        }
-        let actual = self
-            .applied
-            .lock()
-            .unwrap()
-            .as_ref()
-            .map(|a| a.input.clone())
-            .ok_or("当前连接信息缺失")?;
-        if !self
-            .store
-            .snapshot()
-            .profile
-            .nodes
-            .iter()
-            .any(|n| n.id == actual.node.id)
-        {
-            return Err("当前节点已从订阅移除，请选择其他节点连接".into());
-        }
-        let candidate =
-            self.connection_for(&self.store.snapshot(), actual.node, actual.core_version)?;
-        self.execute_connection(op, candidate, false)
     }
     pub fn activity(&self, query: crate::activity::Query) -> Result<crate::activity::Page, String> {
         query.validate()?;
@@ -1108,7 +675,7 @@ impl Drop for SessionService {
 mod tests {
     use super::Applied;
     #[test]
-    fn refreshed_parameters_are_separate_from_applied_settings_and_removed_nodes_cannot_apply() {
+    fn refreshed_parameters_keep_actual_input_and_removed_nodes_cannot_reconnect() {
         let root = std::env::temp_dir().join(format!(
             "sing-shell-refresh-session-{}-{}",
             std::process::id(),
@@ -1162,15 +729,16 @@ mod tests {
         let operation = app.gate.begin(crate::app::Kind::Runtime).unwrap();
         assert!(app
             .session
-            .apply_owned(&operation)
-            .unwrap_err()
+            .current_connection(&app.store.snapshot(), &input)
+            .err()
+            .unwrap()
             .contains("移除"));
         drop(operation);
         drop(app);
         let _ = std::fs::remove_dir_all(root);
     }
     #[test]
-    fn pending_settings_and_apply_keep_the_actual_node_when_selection_differs() {
+    fn pending_settings_keep_the_actual_node_when_selection_differs() {
         let root = std::env::temp_dir().join(format!(
             "sing-shell-selected-{}-{}",
             std::process::id(),

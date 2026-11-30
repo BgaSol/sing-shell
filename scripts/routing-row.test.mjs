@@ -229,6 +229,7 @@ function setup(policies = [policy()]) {
     return null;
   }
   let snapshot = {
+    core: { canEditConnection: true },
     settings: {
       profile: {
         mode: "generated",

@@ -43,3 +43,32 @@ test('network fixture retries when the UDP-selected port is already occupied by 
     await new Promise(resolve => occupied.close(resolve));
   }
 });
+
+test('a denied TCP port retries with a scattered explicit port instead of the dynamic allocator', async (t) => {
+  const createServer = net.createServer, createSocket = dgram.createSocket;
+  const requested = [];
+  let denied = true;
+  t.mock.method(net, 'createServer', (...args) => {
+    const server = createServer(...args);
+    if (denied) {
+      denied = false;
+      server.listen = function() {
+        queueMicrotask(() => server.emit('error', Object.assign(Error('excluded port'), {code:'EACCES'})));
+        return server;
+      };
+    }
+    return server;
+  });
+  t.mock.method(dgram, 'createSocket', (...args) => {
+    const socket = createSocket(...args), bind = socket.bind;
+    socket.bind = function(port, ...rest) { requested.push(port); return bind.call(this, port, ...rest); };
+    return socket;
+  });
+  const pair = await echoPair();
+  try {
+    assert.equal(requested[0], 0);
+    assert.ok(requested.slice(1).every(port => port >= 20_000 && port < 60_000));
+    assert.equal(pair.port, requested.at(-1));
+    assert.equal(pair.tcp.address().port, pair.udp.address().port);
+  } finally { pair.udp.close(); await new Promise(resolve => pair.tcp.close(resolve)); }
+});

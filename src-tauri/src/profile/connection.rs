@@ -70,11 +70,17 @@ impl ConnectionInput {
     }
 
     pub fn fingerprint(&self) -> String {
+        let mut versions: Vec<_> = self
+            .versions
+            .iter()
+            .map(|v| (&v.source_id, &v.sha256, v.size))
+            .collect();
+        versions.sort();
         crate::rulesets::digest(
             &serde_json::to_vec(&(
                 &self.node.spec,
                 self.routing.effective(),
-                &self.versions,
+                versions,
                 self.options,
             ))
             .expect("connection serialization"),

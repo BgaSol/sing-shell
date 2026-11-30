@@ -110,7 +110,10 @@ export function createRoutingSources(
       c.origin.textContent = s
         ? `${s.definition.repository} · ${s.definition.license}`
         : "正在读取来源信息";
-      c.version.textContent = `已准备版本：${s?.version?.commit.slice(0, 12) ?? "随包版本"}`;
+      c.version.textContent =
+        s?.status.error && !s.version
+          ? "无法读取规则版本"
+          : `已准备版本：${s?.version?.commit.slice(0, 12) ?? "随包版本"}`;
       c.status.textContent = !available
         ? "保存规则后可设置更新"
         : s?.status.phase === "preparing"

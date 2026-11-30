@@ -81,23 +81,31 @@ impl Service {
     pub fn snapshot(&self) -> Vec<Source> {
         let settings = self.store.snapshot();
         let state = self.status.lock().unwrap();
-        let index: Vec<Version> = fs::read(self.store.root.join("rules/index.json"))
-            .ok()
-            .and_then(|b| serde_json::from_slice(&b).ok())
-            .unwrap_or_default();
+        let selected = super::index(&self.store.root);
+        let index = selected.as_ref().map(Vec::as_slice).unwrap_or_default();
         CATALOG
             .iter()
             .map(|d| Source {
                 definition: d.clone(),
-                version: index
-                    .iter()
-                    .find(|v| v.source_id == d.id)
-                    .cloned()
-                    .or_else(|| bundled().into_iter().find(|v| v.source_id == d.id)),
-                status: state.get(d.id).cloned().unwrap_or_else(|| Status {
-                    phase: "idle".into(),
-                    ..Default::default()
-                }),
+                version: if selected.is_err() {
+                    None
+                } else {
+                    index
+                        .iter()
+                        .find(|v| v.source_id == d.id)
+                        .cloned()
+                        .or_else(|| bundled().into_iter().find(|v| v.source_id == d.id))
+                },
+                status: {
+                    let mut status = state.get(d.id).cloned().unwrap_or_else(|| Status {
+                        phase: "idle".into(),
+                        ..Default::default()
+                    });
+                    if let Err(error) = &selected {
+                        status.error = Some(error.clone());
+                    }
+                    status
+                },
                 preference: settings
                     .rule_preferences
                     .iter()
@@ -158,10 +166,7 @@ impl Service {
                     return Err("来源已移除，更新已取消".into());
                 }
                 let index_path = service.store.root.join("rules/index.json");
-                let mut index: Vec<Version> = fs::read(&index_path)
-                    .ok()
-                    .and_then(|b| serde_json::from_slice(&b).ok())
-                    .unwrap_or_default();
+                let mut index = super::index(&service.store.root)?;
                 index.retain(|old| old.source_id != id);
                 index.push(v);
                 crate::settings::write_json(&index_path, &index)?;

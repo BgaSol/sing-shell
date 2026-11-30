@@ -242,11 +242,24 @@ pub fn prepare(
     crate::settings::write_json(&record, &v)?;
     Ok(v)
 }
+pub fn index(root: &Path) -> Result<Vec<Version>, String> {
+    let bytes = match fs::read(root.join("rules/index.json")) {
+        Ok(bytes) => bytes,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(_) => return Err("无法读取规则版本索引".into()),
+    };
+    let versions: Vec<Version> = serde_json::from_slice(&bytes).map_err(|_| "规则版本索引损坏")?;
+    let mut ids = std::collections::BTreeSet::new();
+    for version in &versions {
+        version.validate()?;
+        if !ids.insert(&version.source_id) {
+            return Err("规则版本索引包含重复来源".into());
+        }
+    }
+    Ok(versions)
+}
 pub fn selected(root: &Path, routing: &Routing) -> Result<Vec<Version>, String> {
-    let index: Vec<Version> = fs::read(root.join("rules/index.json"))
-        .ok()
-        .and_then(|b| serde_json::from_slice(&b).ok())
-        .unwrap_or_default();
+    let index = index(root)?;
     routing
         .policies
         .iter()
@@ -265,7 +278,6 @@ pub fn selected(root: &Path, routing: &Routing) -> Result<Vec<Version>, String> 
                 .cloned()
                 .or_else(|| bundled().into_iter().find(|v| &v.source_id == id))
                 .ok_or("来源无可用版本")?;
-            materialize_at(root, &v)?;
             Ok(v)
         })
         .collect()

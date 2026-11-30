@@ -35,6 +35,10 @@ entry.rs 在身份握手后取得 Lease，再发送 Owned 或有界 Rejected 启
 
 ## 状态与前端
 
+节点连接用例位于 `session/connection.rs`，连接所选、明确切换和重连当前共用一次输入冻结、执行与确认；重连不写选择，采用当前稳定节点的新参数并固定实际核心版本。`session/view.rs` 从短暂克隆的实际输入和运行状态派生能力/差异，锁外只读规则元数据，不在轮询中落地文件。有效比较忽略规则提交标识而保留来源内容摘要，完整 Version 仍用于 worker 独立验证。
+
+Admission 的 ConnectionEdit 只管理分流与 IPv4 写入，与 Runtime/Selection/NodeRemoval 互斥；元数据管理和下载继续独立，Stop 可以接纳。`connection-actions.ts` 只协调本窗口连接等待、重复点击、读取恢复与停止代次，顶部和节点页不分别编排连接；托盘直接使用相同后端用例，写入中拒绝过期操作而不等待前端。ConfigurationReader 在全量读取失败后保持需要重读，轻量会话不能用缓存配置解锁写入。
+
 desktop/webview.rs 独占主窗口创建和浏览器快捷键配置，读取平台合并后的 main 配置并约束顶层导航/新窗口；实例租约取得及 Application/Smoke 管理完成后才创建窗口。interaction.ts 独占应用级选择、全选、上下文菜单、纯文本复制和默认拖放抑制，内容创建处用 data-copyable 声明公开阅读区域。菜单在同一入口串行创建，以代次使旧回调失效，保留单份文本快照和有界原生资源；日志不再单独注册 document-copy，仍独占跟随/暂停。window.ts 只管理自绘窗口按钮，desktop.ts 继续拥有退出预检。
 
 四页为节点、分流、活动、设置，设置为连续单页。main.ts 只装配，settings.ts 组合启动、更新及原始配置兼容模块，shell.ts 只管理顶部连接与全局反馈；connection-settings.ts 管理全局 IPv4 保存。api.ts/ contracts.ts 分开公开 IPC 与类型，app-state.ts 独占配置读取合并。写中触发刷新会强制再读，旧响应不能覆盖写后结果；轻量会话携带修订，变化才读取配置。活动和日志按当前视图与窗口可见性读取。Logs 在 Rust 统一处理 UTF-8、ANSI 和可见文本脱敏，只存有限色名的文字片段；原始 stdout capture 与展示隔离。前端日志读取和 DOM 独立于连接/会话事件，复用主时钟，代次失效丢弃迟到页，暂停不继续拉取。

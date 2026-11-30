@@ -352,8 +352,16 @@ impl Service {
         })?;
         Ok(self.snapshot())
     }
+    pub fn connection_options(
+        &self,
+        expected: u64,
+        options: super::ConnectionOptions,
+    ) -> Result<crate::settings::Settings, String> {
+        let _op = self.gate.begin(Kind::ConnectionEdit)?;
+        self.store.connection_options(expected, options)
+    }
     pub fn routing(&self, routing: Routing, expected: u64) -> Result<Snapshot, String> {
-        let _op = self.gate.begin(Kind::Profile)?;
+        let _op = self.gate.begin(Kind::ConnectionEdit)?;
         self.store.routing(expected, routing)?;
         Ok(self.snapshot())
     }
@@ -362,7 +370,7 @@ impl Service {
         change: super::change::Change,
         expected: u64,
     ) -> Result<RoutingResult, super::routing::Issue> {
-        let _op = self.gate.begin(Kind::Profile)?;
+        let _op = self.gate.begin(Kind::ConnectionEdit)?;
         let (saved, removed) = self.store.change_routing(expected, change)?;
         Ok(RoutingResult {
             routing: saved.profile.routing,

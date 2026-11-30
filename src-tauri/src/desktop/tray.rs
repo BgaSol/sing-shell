@@ -155,9 +155,7 @@ impl Projection {
             if s.target.is_none()
                 && s.operation.is_none()
                 && s.phase != "stopping"
-                && (!running
-                    || selected.map(|n| &n.id) != s.running_node.as_ref().map(|n| &n.id)
-                    || s.running_node_state == "updated")
+                && (!running || selected.map(|n| &n.id) != s.running_node.as_ref().map(|n| &n.id))
             {
                 actions.push(ActionItem {
                     id: selected
@@ -165,14 +163,7 @@ impl Projection {
                         .unwrap_or("connect-none".into()),
                     label: selected
                         .map(|n| {
-                            if running
-                                && s.running_node_state == "updated"
-                                && s.running_node
-                                    .as_ref()
-                                    .is_some_and(|running| running.id == n.id)
-                            {
-                                "重新连接".into()
-                            } else if running {
+                            if running {
                                 literal(&format!("切换到 {}", n.name))
                             } else {
                                 "连接".into()
@@ -180,6 +171,21 @@ impl Projection {
                         })
                         .unwrap_or("连接".into()),
                     enabled: s.can_connect && selected.is_some(),
+                });
+            }
+            if (running && s.phase != "stopping")
+                || s.connection_action
+                    .is_some_and(|a| matches!(a, crate::session::ConnectionAction::Reconnect))
+            {
+                actions.push(ActionItem {
+                    id: "reconnect".into(),
+                    label: if s.pending_changes {
+                        "重新连接当前节点（有更改）"
+                    } else {
+                        "重新连接当前节点"
+                    }
+                    .into(),
+                    enabled: s.can_reconnect,
                 });
             }
         } else if !s.can_stop && s.phase != "stopping" {
@@ -323,6 +329,7 @@ impl Tray {
                     "show" | "nodes" => app.desktop.navigate(handle, "nodes"),
                     "settings" => app.desktop.navigate(handle, "settings"),
                     "status" | "problem" => app.desktop.navigate(handle, "activity"),
+                    "reconnect" => app.session.action(Action::Reconnect).map(|_| ()),
                     "stop" => app.session.action(Action::Stop).map(|_| ()),
                     "raw-start" => app.session.start_external().map(|_| ()),
                     _ => {
@@ -644,20 +651,26 @@ mod tests {
         s.runtime.pid = Some(42);
         s.running_node = Some(a.clone());
         s.can_stop = true;
+        s.can_reconnect = true;
         s.can_connect = true;
         s.can_select_node = true;
         let p = Projection::new(&settings, &s, false);
         assert_eq!(p.status, "已连接：A");
         assert_eq!(p.selection_label, "服务器：B");
         assert_eq!(p.actions[0].id, format!("connect:{}", b.id));
-        assert_eq!(p.actions[1].id, "stop");
+        assert_eq!(p.actions[1].id, "reconnect");
+        assert!(p.actions[1].enabled);
+        assert_eq!(p.actions[2].id, "stop");
         s.target = Some(b);
         s.can_connect = false;
+        s.can_reconnect = false;
         s.can_select_node = false;
         let p = Projection::new(&settings, &s, false);
         assert_eq!(p.status, "正在切换到 B · 当前 A");
-        assert_eq!(p.actions.len(), 1);
-        assert_eq!(p.actions[0].id, "stop");
+        assert_eq!(p.actions.len(), 2);
+        assert_eq!(p.actions[0].id, "reconnect");
+        assert!(!p.actions[0].enabled);
+        assert_eq!(p.actions[1].id, "stop");
         s.target = None;
         s.core.maintenance.error = Some("maintenance".into());
         assert_eq!(
@@ -673,8 +686,7 @@ mod tests {
         s.phase = "stopping".into();
         s.can_stop = false;
         let p = Projection::new(&settings, &s, false);
-        assert_eq!(p.actions[0].id, "stop");
-        assert!(!p.actions[0].enabled);
+        assert!(!p.actions.iter().find(|a| a.id == "stop").unwrap().enabled);
         s.phase = "starting".into();
         assert_eq!(Projection::new(&settings, &s, false).icon, IconState::Busy);
         for state in [

@@ -1,6 +1,7 @@
 import "./style.css";
 import { listen } from "@tauri-apps/api/event";
 import { core, type Snapshot } from "./api";
+import { ConnectionActions } from "./connection-actions";
 import { ConfigurationReader } from "./app-state";
 import { element, mountIcons } from "./dom";
 import { Modal } from "./modal";
@@ -24,13 +25,26 @@ const changed = () => reader.refresh();
 const beforeNetwork = async () => {
   await Promise.all([routing.wait(), connection.beforeConnect()]);
 };
+const actions = new ConnectionActions(
+  beforeNetwork,
+  (request) =>
+    request.action === "connect"
+      ? core.connect(request.nodeId)
+      : core.action(request.action),
+  changed,
+  redrawConnection,
+);
 const shell = createShell(
   changed,
-  beforeNetwork,
+  actions,
   (target) => void navigate(target),
+  () => {
+    routing.reset();
+    connection.reset();
+  },
 );
 const interactions = initializeInteractions(shell.error);
-const nodes = createNodes(modal, changed, shell.error, beforeNetwork);
+const nodes = createNodes(modal, changed, shell.error, actions);
 const routing = createRouting(modal, changed, shell.error);
 const activity = createActivity(interactions.clear);
 const connection = createConnectionSettings(changed);
@@ -39,13 +53,24 @@ const desktop = createDesktop(navigate, async () => {
   await Promise.all([routing.wait(), connection.wait(), settings.wait()]);
   return modal.mayLeave(true);
 });
+function redrawConnection() {
+  if (reader.value) {
+    shell.render(reader.value);
+    nodes.render(reader.value);
+  }
+  routing.setNetworkBusy(actions.pending);
+  connection.setNetworkBusy(actions.pending);
+}
 function render(s: Snapshot) {
+  actions.observe(s);
   shell.render(s);
   nodes.render(s);
   routing.render(s);
   activity.render(s);
   settings.render(s);
   connection.render(s);
+  routing.setNetworkBusy(actions.pending);
+  connection.setNetworkBusy(actions.pending);
 }
 async function navigate(target: string) {
   if (
@@ -65,6 +90,7 @@ async function navigate(target: string) {
     );
   }
   activity.setVisible(target === "activity");
+  nodes.clearNotice();
   if (target === "settings") void settings.enter().catch(shell.error);
   if (target === "routing") await routing.refreshSources();
 }
@@ -80,6 +106,7 @@ async function refresh() {
   const session = async () => {
     if (!reader.value) await changed();
     else if (!reader.updateSession(await core.session())) await changed();
+    shell.readError(null);
     if (!ready) {
       await desktop.ready();
       ready = true;
@@ -90,7 +117,7 @@ async function refresh() {
     desktop.refresh(reader.value?.closing),
   ]);
   for (const result of results)
-    if (result.status === "rejected") shell.error(result.reason);
+    if (result.status === "rejected") shell.readError(result.reason);
   const dirty = modal.pending;
   if (dirty !== lastDirty) {
     lastDirty = dirty;

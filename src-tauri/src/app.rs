@@ -142,6 +142,7 @@ pub enum Kind {
     CoreFetch,
     Preferences,
     Profile,
+    ConnectionEdit,
     Import,
     Rules,
     Check,
@@ -206,6 +207,14 @@ impl Admission {
             )
         })
     }
+    pub fn connection_editing(&self) -> bool {
+        self.0
+            .lock()
+            .unwrap()
+            .active
+            .values()
+            .any(|a| a.kind == Kind::ConnectionEdit)
+    }
     pub fn stopping(&self) -> bool {
         self.0
             .lock()
@@ -220,6 +229,15 @@ impl Admission {
             return Err("应用正在退出或重启".into());
         }
         let conflict = state.active.values().any(|v| match (kind, v.kind) {
+            (
+                Kind::ConnectionEdit,
+                Kind::ConnectionEdit
+                | Kind::Runtime
+                | Kind::Selection
+                | Kind::NodeRemoval
+                | Kind::Stop,
+            )
+            | (Kind::Runtime | Kind::Selection | Kind::NodeRemoval, Kind::ConnectionEdit) => true,
             (
                 Kind::Runtime | Kind::Selection | Kind::NodeRemoval,
                 Kind::Runtime | Kind::Selection | Kind::NodeRemoval,

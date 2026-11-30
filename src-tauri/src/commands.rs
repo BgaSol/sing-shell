@@ -244,9 +244,8 @@ pub(crate) fn set_connection_options(
     expected_revision: u64,
     app: State<App>,
 ) -> Result<serde_json::Value, String> {
-    let _operation = app.gate.begin(Kind::Profile)?;
     Ok(app
-        .store
+        .profiles
         .connection_options(expected_revision, options)?
         .public())
 }

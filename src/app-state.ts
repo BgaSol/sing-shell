@@ -5,6 +5,7 @@ export class ConfigurationReader {
   value: Snapshot | null = null;
   private reading: Promise<void> | null = null;
   private generation = 0;
+  private needsRead = true;
   private read: () => Promise<Snapshot>;
   private render: (value: Snapshot) => void;
   constructor(
@@ -16,6 +17,7 @@ export class ConfigurationReader {
   }
   refresh(): Promise<void> {
     this.generation++;
+    this.needsRead = true;
     if (this.reading) return this.reading;
     this.reading = (async () => {
       let requested: number;
@@ -23,6 +25,7 @@ export class ConfigurationReader {
         requested = this.generation;
         const next = await this.read();
         if (requested === this.generation) {
+          this.needsRead = false;
           this.value = next;
           this.render(next);
         }
@@ -38,7 +41,7 @@ export class ConfigurationReader {
       startup: Snapshot["settings"]["startup"];
     },
   ) {
-    if (!this.value || this.reading) return false;
+    if (!this.value || this.reading || this.needsRead) return false;
     const s = this.value.settings;
     if (
       [

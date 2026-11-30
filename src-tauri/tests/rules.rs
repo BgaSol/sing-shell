@@ -161,6 +161,9 @@ fn frozen_input_ignores_metadata_and_disabled_policies_but_tracks_priority_and_c
         core_version: "1.14.4".into(),
     };
     let before = input.fingerprint();
+    input.versions[0].commit = "f".repeat(40);
+    input.versions.reverse();
+    assert_eq!(before, input.fingerprint());
     input.node.name = "renamed".into();
     input.node.tags = vec!["工作".into()];
     input.routing.policies[0].name = "显示名".into();
@@ -173,6 +176,27 @@ fn frozen_input_ignores_metadata_and_disabled_policies_but_tracks_priority_and_c
     let content_fingerprint = input.fingerprint();
     input.options.ipv4_compatibility = true;
     assert_ne!(content_fingerprint, input.fingerprint());
+}
+
+#[test]
+fn selecting_rule_versions_is_read_only_and_invalid_indexes_fail_explicitly() {
+    let d = Directory::new();
+    let routing = profile::routing::Routing::default();
+    let versions = rulesets::selected(&d.0, &routing).unwrap();
+    assert!(!d.0.join("rules").exists());
+    let file = rulesets::materialize_at(&d.0, &versions[0]).unwrap();
+    fs::remove_file(&file).unwrap();
+    rulesets::selected(&d.0, &routing).unwrap();
+    assert!(!file.exists());
+    fs::write(d.0.join("rules/index.json"), b"broken").unwrap();
+    assert!(rulesets::selected(&d.0, &routing).is_err());
+    let duplicate = vec![versions[0].clone(), versions[0].clone()];
+    fs::write(
+        d.0.join("rules/index.json"),
+        serde_json::to_vec(&duplicate).unwrap(),
+    )
+    .unwrap();
+    assert!(rulesets::selected(&d.0, &routing).is_err());
 }
 
 #[test]

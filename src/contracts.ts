@@ -289,7 +289,10 @@ export interface CoreState {
   canSelectNode: boolean;
   canConnect: boolean;
   canStop: boolean;
-  canApply: boolean;
+  canReconnect: boolean;
+  canEditConnection: boolean;
+  reconnectBlockedReason: string | null;
+  connectionAction: "connect" | "switch" | "reconnect" | null;
   canImport: boolean;
   canRetry: boolean;
   authorizationStage:
