@@ -10,6 +10,8 @@
 - [图标与界面](features/appearance.md)：贝壳标识、多巴胺配色与界面状态
 - [设计规范](../DESIGN.md)：颜色角色、字体、组件与交互状态
 - [v0.18.0 发行记录](releases/v0.18.0.md)：统一重连、保存确认与状态读取边界
+- [v0.18.0 包验证证据](releases/v0.18.0-verification.json)：五原生原包复验、失败记录、签名升级与公开附件摘要
+- [v0.18.0 网络验证证据](releases/v0.18.0-network-verification.json)：统一重连、节点参数采用、另选目标保留与清理
 - [v0.17.1 发行记录](releases/v0.17.1.md)：窗口控件、统一图标与稳定顶栏
 - [v0.17.1 包验证证据](releases/v0.17.1-verification.json)：固定签名原包、图标几何、原生交通灯与五平台升级
 - [v0.17.1 网络验证证据](releases/v0.17.1-network-verification.json)：五原生 TUN、核心采用、断开重连与清理
