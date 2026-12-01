@@ -1,5 +1,5 @@
 mod adoption;
-pub use adoption::Adoption;
+pub use adoption::{Adoption, AdoptionWait};
 pub mod managed;
 pub mod material;
 pub mod package;
@@ -36,6 +36,8 @@ pub struct Snapshot {
     pub notice: Option<String>,
     pub config_error: Option<String>,
     pub can_retry: bool,
+    pub maintaining: bool,
+    pub adoption_wait: Option<AdoptionWait>,
 }
 pub struct CoreService {
     pub store: Arc<SettingsStore>,
@@ -105,6 +107,8 @@ impl CoreService {
         self.generation.load(Ordering::Acquire)
     }
     pub fn snapshot(&self) -> Snapshot {
+        let prepared = self.managed.ready();
+        let maintaining = self.gate.core_fetching();
         Snapshot {
             maintenance: self.managed.snapshot(),
             initialized: self.initialized.load(Ordering::Acquire),
@@ -115,7 +119,17 @@ impl CoreService {
                 && self.store.error().is_none()
                 && !self.gate.closing()
                 && !self.gate.core_fetching()
-                && !self.gate.runtime_busy(),
+                && !self.gate.runtime_busy()
+                && !self.gate.connection_editing()
+                && (prepared.is_none() || self.runtime.stopped().is_ok()),
+            maintaining,
+            adoption_wait: prepared.as_ref().and_then(|p| {
+                if maintaining || self.gate.runtime_busy() || self.gate.connection_editing() {
+                    Some(AdoptionWait::Busy)
+                } else {
+                    self.adoption_wait(&self.store.snapshot(), p, false)
+                }
+            }),
         }
     }
     pub(crate) fn notify(&self, message: impl Into<String>) {
@@ -455,6 +469,7 @@ impl CoreService {
         let op = self.gate.begin(Kind::CoreFetch)?;
         if manual.is_some() && !checking {
             self.managed.suppressed.store(false, Ordering::Release);
+            self.managed.update(|s| s.phase = Phase::Preparing);
         }
         let receipt = op.receipt();
         let generation = self.generation();
@@ -523,10 +538,24 @@ impl CoreService {
                 }
             }
             *service.fetch_origin.lock().unwrap() = None;
-            drop(op);
-            if let Err(e) = service.try_adopt() {
-                service.managed.error(e);
+            if op.cancel.load(Ordering::Acquire) {
+                service.managed.suppressed.store(true, Ordering::Release);
+                service.managed.update(|s| s.phase = Phase::Paused);
+            } else if service.managed.snapshot().error.is_none() {
+                if let Err(e) = service.finish_maintenance(&op, manual.is_some()) {
+                    service.managed.error(e);
+                }
             }
+            if service.managed.snapshot().phase == Phase::Preparing {
+                service.managed.update(|s| {
+                    s.phase = if service.managed.ready().is_some() {
+                        Phase::Ready
+                    } else {
+                        Phase::Idle
+                    };
+                });
+            }
+            drop(op);
             service.wake.notify_one();
         });
         Ok(receipt)

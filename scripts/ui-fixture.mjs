@@ -13,6 +13,7 @@ function bootstrap(appVersion) {
   const clone = (value) => structuredClone(value);
   const scenario = new URLSearchParams(location.search).get("routingScenario");
   const nodesScenario = new URLSearchParams(location.search).get("nodesScenario");
+  const coreScenario = new URLSearchParams(location.search).get("coreScenario");
   let activityScenario = new URLSearchParams(location.search).get(
     "activityScenario",
   );
@@ -222,6 +223,8 @@ function bootstrap(appVersion) {
     connectionAction: null,
     canImport: true,
     canRetry: true,
+    maintaining: false,
+    adoptionWait: null,
     authorizationStage: null,
     phase: "stopped",
     pendingChanges: false,
@@ -242,6 +245,23 @@ function bootstrap(appVersion) {
     version: null,
     error: null,
   };
+  if (coreScenario) {
+    coreState.maintenance.phase = "ready";
+    coreState.maintenance.preparedVersion = "1.14.5";
+    coreState.adoptionWait = coreScenario === "commandError" ? "firstStart" : coreScenario;
+    settings.managed.trial = "awaitingStart";
+    if (coreScenario === "running") {
+      runtime.pid = 12345;
+      runtime.version = "1.14.4";
+      runtime.status = "running";
+      coreState.canRetry = false;
+    }
+    if (coreScenario === "cleanup") {
+      runtime.cleanupPending = true;
+      coreState.canRetry = false;
+    }
+    if (coreScenario === "paused") coreState.maintenance.phase = "paused";
+  }
   if (nodesScenario === "notices")
     coreState.configError = "演示：配置尚未通过校验，请检查本地配置。".repeat(8);
   let exitRequest = null,
@@ -887,7 +907,27 @@ function bootstrap(appVersion) {
           settings.preferencesRevision++;
           return clone(settings);
         case "check_updates":
+          return;
         case "core_maintenance":
+          if (args.action === "check" || !coreScenario) return;
+          if (coreScenario === "commandError") throw Error("演示：当前操作冲突，请稍后重试");
+          coreState.maintaining = true;
+          coreState.maintenance.phase = "preparing";
+          setTimeout(() => {
+            if (!coreState.maintaining) return;
+            settings.managed.active.version = "1.14.5";
+            settings.coreRevision++;
+            coreState.maintaining = false;
+            coreState.adoptionWait = null;
+            coreState.maintenance.phase = "idle";
+            coreState.maintenance.preparedVersion = null;
+            coreState.notice = "sing-box 1.14.5 已就绪，下次连接使用";
+          }, 1800);
+          return { operationId: 1 };
+        case "cancel_core_maintenance":
+          coreState.maintaining = false;
+          coreState.adoptionWait = "paused";
+          coreState.maintenance.phase = "paused";
           return;
         case "session_use_tun":
           if (args.expectedRevision !== settings.nodesRevision)

@@ -770,7 +770,10 @@ fn cancellation_before_commit_never_selects_the_candidate_and_after_commit_is_tr
             assert!(core.store.snapshot().managed.active.is_some());
             assert!(core.core.snapshot().usable);
         } else {
-            assert_eq!(outcome, sing_shell::core::Adoption::Deferred);
+            assert_eq!(
+                outcome,
+                sing_shell::core::Adoption::Deferred(sing_shell::core::AdoptionWait::Paused)
+            );
             assert!(core.store.snapshot().managed.active.is_none());
             assert!(core.core.managed.ready().is_some());
             *core.core.adoption_hook.lock().unwrap() = None;
@@ -802,7 +805,7 @@ fn disabling_automatic_adoption_after_publication_preserves_the_old_selection() 
     }));
     assert_eq!(
         core.core.try_adopt().unwrap(),
-        sing_shell::core::Adoption::Deferred
+        sing_shell::core::Adoption::Deferred(sing_shell::core::AdoptionWait::AutomaticDisabled)
     );
     assert_eq!(
         core.store.snapshot().managed.active.unwrap().version,
@@ -850,7 +853,7 @@ fn network_busy_signal_and_core_file_tasks_prevent_adoption_and_reset() {
     core.runtime.network_busy(true);
     assert_eq!(
         core.core.try_adopt().unwrap(),
-        sing_shell::core::Adoption::Deferred
+        sing_shell::core::Adoption::Deferred(sing_shell::core::AdoptionWait::Cleanup)
     );
     core.runtime.network_busy(false);
     let files = core
@@ -861,7 +864,7 @@ fn network_busy_signal_and_core_file_tasks_prevent_adoption_and_reset() {
     assert!(core.session.reset_settings().is_err());
     assert_eq!(
         core.core.try_adopt().unwrap(),
-        sing_shell::core::Adoption::Deferred
+        sing_shell::core::Adoption::Deferred(sing_shell::core::AdoptionWait::Busy)
     );
     drop(files);
     core.core.try_adopt().unwrap();
@@ -1154,4 +1157,216 @@ fn managed_path_rejects_windows_junctions_without_touching_the_target() {
     fs::remove_dir(&link).unwrap();
     assert!(rejected);
     assert_eq!(fs::read(target.join("keep")).unwrap(), b"keep");
+}
+
+#[test]
+fn explicit_update_can_skip_first_start_without_inventing_a_rollback_version() {
+    let d = Directory::new();
+    let core = TestCore::open(d.0.join("data")).unwrap();
+    install(&core, &d, "1.14.4");
+    prepare(&core, &d, "1.14.5", Origin::Manual);
+    assert_eq!(
+        core.core.try_adopt().unwrap(),
+        sing_shell::core::Adoption::Deferred(sing_shell::core::AdoptionWait::FirstStart)
+    );
+    assert_eq!(
+        core.core.snapshot().adoption_wait,
+        Some(sing_shell::core::AdoptionWait::FirstStart)
+    );
+    core.core
+        .maintain(Some(sing_shell::core::Maintenance::Update))
+        .unwrap();
+    wait(|| !core.core.gate.core_fetching());
+    let saved = core.store.snapshot();
+    assert_eq!(saved.managed.active.unwrap().version, "1.14.5");
+    assert!(saved.managed.previous.is_none());
+    assert_eq!(saved.managed.trial, Some(Trial::AwaitingStart));
+    assert!(core.runtime.snapshot().pid.is_none());
+    let config = d.config(serde_json::json!({"failVersion":"1.14.5"}));
+    core.import_config(&config).unwrap();
+    assert!(core.start().is_err());
+    assert!(core.runtime.snapshot().pid.is_none());
+    assert!(core.store.snapshot().managed.previous.is_none());
+}
+
+#[test]
+fn consecutive_manual_updates_preserve_the_confirmed_version_for_actual_startup_rollback() {
+    let d = Directory::new();
+    let core = TestCore::open(d.0.join("data")).unwrap();
+    baseline(&core, &d);
+    for version in ["1.14.4", "1.14.5", "1.14.6"] {
+        prepare(&core, &d, version, Origin::Automatic);
+        core.core
+            .maintain(Some(sing_shell::core::Maintenance::Update))
+            .unwrap();
+        wait(|| !core.core.gate.core_fetching());
+        let saved = core.store.snapshot();
+        assert_eq!(saved.managed.active.unwrap().version, version);
+        assert_eq!(saved.managed.previous.unwrap().version, "1.14.3");
+        assert_eq!(saved.managed.trial, Some(Trial::AwaitingStart));
+    }
+    let config = d.config(serde_json::json!({"failVersion":"1.14.6"}));
+    core.import_config(&config).unwrap();
+    core.start().unwrap();
+    assert_eq!(core.runtime.snapshot().version.as_deref(), Some("1.14.3"));
+    assert_eq!(
+        core.store.snapshot().managed.active.unwrap().version,
+        "1.14.3"
+    );
+    core.stop().unwrap();
+}
+
+#[test]
+fn successful_start_advances_the_rollback_basis_on_the_next_update() {
+    let d = Directory::new();
+    let core = TestCore::open(d.0.join("data")).unwrap();
+    baseline(&core, &d);
+    for version in ["1.14.4", "1.14.5"] {
+        prepare(&core, &d, version, Origin::Manual);
+        core.core
+            .maintain(Some(sing_shell::core::Maintenance::Retry))
+            .unwrap();
+        wait(|| !core.core.gate.core_fetching());
+    }
+    core.start().unwrap();
+    core.stop().unwrap();
+    prepare(&core, &d, "1.14.6", Origin::Automatic);
+    assert_eq!(
+        core.core.try_adopt().unwrap(),
+        sing_shell::core::Adoption::Applied
+    );
+    assert_eq!(
+        core.store.snapshot().managed.previous.unwrap().version,
+        "1.14.5"
+    );
+}
+
+#[test]
+fn deferred_manual_permission_does_not_survive_a_runtime_conflict_or_restart() {
+    let d = Directory::new();
+    let data = d.0.join("data");
+    let core = TestCore::open(data.clone()).unwrap();
+    install(&core, &d, "1.14.4");
+    prepare(&core, &d, "1.14.5", Origin::Automatic);
+    let runtime = core
+        .core
+        .gate
+        .begin(sing_shell::app::Kind::Runtime)
+        .unwrap();
+    core.core
+        .maintain(Some(sing_shell::core::Maintenance::Update))
+        .unwrap();
+    wait(|| !core.core.gate.core_fetching());
+    assert_eq!(
+        core.core.snapshot().adoption_wait,
+        Some(sing_shell::core::AdoptionWait::Busy)
+    );
+    drop(runtime);
+    assert_eq!(
+        core.core.try_adopt().unwrap(),
+        sing_shell::core::Adoption::Deferred(sing_shell::core::AdoptionWait::FirstStart)
+    );
+    drop(core);
+    let core = TestCore::open(data).unwrap();
+    assert_eq!(
+        core.core.try_adopt().unwrap(),
+        sing_shell::core::Adoption::Deferred(sing_shell::core::AdoptionWait::FirstStart)
+    );
+    core.core
+        .maintain(Some(sing_shell::core::Maintenance::Update))
+        .unwrap();
+    wait(|| !core.core.gate.core_fetching());
+    assert_eq!(
+        core.store.snapshot().managed.active.unwrap().version,
+        "1.14.5"
+    );
+}
+
+#[test]
+fn manual_adoption_keeps_the_fetch_cancellation_token_until_commit() {
+    let d = Directory::new();
+    let core = TestCore::open(d.0.join("data")).unwrap();
+    install(&core, &d, "1.14.4");
+    prepare(&core, &d, "1.14.5", Origin::Automatic);
+    let gate = core.core.gate.clone();
+    *core.core.adoption_hook.lock().unwrap() = Some(Arc::new(move |stage| {
+        if stage == "before_commit" {
+            gate.cancel_core();
+        }
+    }));
+    core.core
+        .maintain(Some(sing_shell::core::Maintenance::Update))
+        .unwrap();
+    wait(|| !core.core.gate.core_fetching());
+    assert_eq!(
+        core.store.snapshot().managed.active.unwrap().version,
+        "1.14.4"
+    );
+    assert!(core.core.managed.ready().is_some());
+    assert_eq!(core.core.managed.snapshot().phase, Phase::Paused);
+}
+
+#[test]
+fn manual_update_discards_a_superseded_candidate_with_an_actionable_warning() {
+    let d = Directory::new();
+    let core = TestCore::open(d.0.join("data")).unwrap();
+    install(&core, &d, "1.14.5");
+    prepare(&core, &d, "1.14.4", Origin::Manual);
+    core.core
+        .maintain(Some(sing_shell::core::Maintenance::Update))
+        .unwrap();
+    wait(|| !core.core.gate.core_fetching());
+    assert_eq!(
+        core.store.snapshot().managed.active.unwrap().version,
+        "1.14.5"
+    );
+    assert!(core.core.managed.ready().is_none());
+    let maintenance = core.core.managed.snapshot();
+    assert!(maintenance.candidate.is_none());
+    assert!(maintenance.error.is_none());
+    assert!(maintenance.warning.unwrap().contains("重新检查更新"));
+}
+
+#[test]
+fn manual_update_never_replaces_a_running_core_or_clears_a_start_in_progress() {
+    let d = Directory::new();
+    let core = TestCore::open(d.0.join("data")).unwrap();
+    baseline(&core, &d);
+    core.start().unwrap();
+    let pid = core.runtime.snapshot().pid;
+    prepare(&core, &d, "1.14.4", Origin::Automatic);
+    core.core
+        .maintain(Some(sing_shell::core::Maintenance::Update))
+        .unwrap();
+    wait(|| !core.core.gate.core_fetching());
+    assert_eq!(core.runtime.snapshot().pid, pid);
+    assert_eq!(
+        core.store.snapshot().managed.active.unwrap().version,
+        "1.14.3"
+    );
+    assert_eq!(
+        core.session.snapshot().core.adoption_wait,
+        Some(sing_shell::core::AdoptionWait::Running)
+    );
+    assert!(!core.core.snapshot().can_retry);
+    core.stop().unwrap();
+    core.store
+        .core(core.store.snapshot().core_revision, |s| {
+            s.managed.trial = Some(Trial::Starting);
+            Ok(())
+        })
+        .unwrap();
+    core.core
+        .maintain(Some(sing_shell::core::Maintenance::Update))
+        .unwrap();
+    wait(|| !core.core.gate.core_fetching());
+    assert_eq!(
+        core.core.snapshot().adoption_wait,
+        Some(sing_shell::core::AdoptionWait::Busy)
+    );
+    assert_eq!(core.store.snapshot().managed.trial, Some(Trial::Starting));
+    assert_eq!(
+        core.store.snapshot().managed.active.unwrap().version,
+        "1.14.3"
+    );
 }

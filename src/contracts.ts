@@ -295,6 +295,18 @@ export interface CoreState {
   connectionAction: "connect" | "switch" | "reconnect" | null;
   canImport: boolean;
   canRetry: boolean;
+  maintaining: boolean;
+  adoptionWait:
+    | "notPrepared"
+    | "busy"
+    | "running"
+    | "cleanup"
+    | "firstStart"
+    | "paused"
+    | "automaticDisabled"
+    | "sourceChanged"
+    | "closing"
+    | null;
   authorizationStage:
     | "registration"
     | "activation"

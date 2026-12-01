@@ -10,7 +10,7 @@ import { createCoreStatus } from "./core-status";
 import { editDownloadNetwork } from "./download-network";
 import type { Modal } from "./modal";
 export function createUpdates(modal: Modal, refresh: () => Promise<void>) {
-  const coreStatus = createCoreStatus("update-core"),
+  const coreStatus = createCoreStatus("update-core", refresh),
     jobs = new Set<Promise<unknown>>();
   let snapshot: Snapshot | null = null,
     state: UpdateSnapshot | null = null,
@@ -156,7 +156,7 @@ export function createUpdates(modal: Modal, refresh: () => Promise<void>) {
       }
     },
     wait: async () => {
-      await Promise.all([...jobs]);
+      await Promise.all([...jobs, coreStatus.wait()]);
     },
   };
 }

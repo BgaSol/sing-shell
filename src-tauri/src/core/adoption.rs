@@ -5,15 +5,34 @@ use managed::FailureKind;
 pub enum Adoption {
     Applied,
     AlreadyCurrent,
-    Deferred,
+    Deferred(AdoptionWait),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum AdoptionWait {
+    NotPrepared,
+    Busy,
+    Running,
+    Cleanup,
+    FirstStart,
+    Paused,
+    AutomaticDisabled,
+    SourceChanged,
+    Closing,
 }
 
 impl CoreService {
     pub fn try_adopt(&self) -> Result<Adoption, String> {
-        if self.gate.core_fetching() || self.gate.runtime_busy() || self.gate.closing() {
-            return Ok(Adoption::Deferred);
+        if self.gate.closing() {
+            return Ok(Adoption::Deferred(AdoptionWait::Closing));
         }
-        let op = self.gate.begin(Kind::Selection)?;
+        if self.gate.core_fetching() || self.gate.runtime_busy() || self.gate.connection_editing() {
+            return Ok(Adoption::Deferred(AdoptionWait::Busy));
+        }
+        let Ok(op) = self.gate.begin(Kind::Selection) else {
+            return Ok(Adoption::Deferred(AdoptionWait::Busy));
+        };
         let was_usable = self.usable.load(Ordering::Acquire);
         let result = self.adopt_owned(&op);
         drop(op);
@@ -21,6 +40,60 @@ impl CoreService {
             self.wake.notify_one();
         }
         result
+    }
+
+    pub(crate) fn adoption_wait(
+        &self,
+        s: &settings::Settings,
+        p: &Prepared,
+        explicit: bool,
+    ) -> Option<AdoptionWait> {
+        if self.gate.closing() {
+            return Some(AdoptionWait::Closing);
+        }
+        if p.generation != self.generation()
+            || (!s.managed() && *self.takeover.lock().unwrap() != Some(p.generation))
+        {
+            return Some(AdoptionWait::SourceChanged);
+        }
+        if self.runtime.stopped().is_err() {
+            let runtime = self.runtime.snapshot();
+            return Some(if runtime.pid.is_some() {
+                AdoptionWait::Running
+            } else if ["checking", "starting", "stopping"].contains(&runtime.status.as_str()) {
+                AdoptionWait::Busy
+            } else {
+                AdoptionWait::Cleanup
+            });
+        }
+        if s.managed.trial == Some(Trial::Starting) {
+            return Some(AdoptionWait::Busy);
+        }
+        if self.managed.suppressed.load(Ordering::Acquire)
+            || (p.origin != Origin::Manual
+                && s.managed.blocked.as_ref().is_some_and(|b| {
+                    p.reference
+                        .source
+                        .as_ref()
+                        .is_some_and(|c| same_asset(&b.candidate, c))
+                }))
+        {
+            return Some(AdoptionWait::Paused);
+        }
+        if p.origin == Origin::Automatic && !s.update_preferences.automatic_core {
+            return Some(AdoptionWait::AutomaticDisabled);
+        }
+        if !explicit
+            && s.managed.trial == Some(Trial::AwaitingStart)
+            && self.usable.load(Ordering::Acquire)
+            && s.managed
+                .active
+                .as_ref()
+                .is_some_and(|a| a.version != p.reference.version)
+        {
+            return Some(AdoptionWait::FirstStart);
+        }
+        None
     }
 
     fn adoption_allowed(&self, op: &Operation, files: &Operation, p: &Prepared) -> bool {
@@ -36,30 +109,59 @@ impl CoreService {
 
     pub(crate) fn adopt_owned(&self, op: &Operation) -> Result<Adoption, String> {
         let Ok(files) = self.gate.begin(Kind::CoreFetch) else {
-            return Ok(Adoption::Deferred);
+            return Ok(Adoption::Deferred(AdoptionWait::Busy));
         };
-        let Some(p) = self.managed.ready() else {
-            return Ok(Adoption::Deferred);
-        };
-        if !self.adoption_allowed(op, &files, &p) {
-            self.managed.update(|v| v.phase = Phase::Paused);
-            return Ok(Adoption::Deferred);
+        self.adopt_files(op, &files, false)
+    }
+
+    pub(super) fn finish_maintenance(
+        &self,
+        files: &Operation,
+        explicit: bool,
+    ) -> Result<Adoption, String> {
+        if self.gate.closing() {
+            return Ok(Adoption::Deferred(AdoptionWait::Closing));
         }
-        let result = self.adopt_prepared(op, &files, p.clone());
+        let Ok(op) = self.gate.begin(Kind::Selection) else {
+            return Ok(Adoption::Deferred(AdoptionWait::Busy));
+        };
+        self.adopt_files(&op, files, explicit)
+    }
+
+    fn adopt_files(
+        &self,
+        op: &Operation,
+        files: &Operation,
+        explicit: bool,
+    ) -> Result<Adoption, String> {
+        let Some(p) = self.managed.ready() else {
+            return Ok(Adoption::Deferred(AdoptionWait::NotPrepared));
+        };
+        if !self.adoption_allowed(op, files, &p) {
+            self.managed.update(|v| v.phase = Phase::Paused);
+            return Ok(Adoption::Deferred(
+                self.adoption_wait(&self.store.snapshot(), &p, explicit)
+                    .unwrap_or(AdoptionWait::Paused),
+            ));
+        }
+        let result = self.adopt_prepared(op, files, p.clone(), explicit);
         match result {
-            Ok(Adoption::Deferred) => {
-                let allowed = self.adoption_allowed(op, &files, &p);
+            Ok(Adoption::Deferred(reason)) => {
+                let allowed = self.adoption_allowed(op, files, &p);
                 self.managed.update(|v| {
                     if v.phase == Phase::Preparing {
                         v.phase = if allowed { Phase::Ready } else { Phase::Paused };
                     }
                 });
-                Ok(Adoption::Deferred)
+                Ok(Adoption::Deferred(reason))
             }
             Ok(outcome) => Ok(outcome),
-            Err(_) if !self.adoption_allowed(op, &files, &p) => {
+            Err(_) if !self.adoption_allowed(op, files, &p) => {
                 self.managed.update(|v| v.phase = Phase::Paused);
-                Ok(Adoption::Deferred)
+                Ok(Adoption::Deferred(
+                    self.adoption_wait(&self.store.snapshot(), &p, explicit)
+                        .unwrap_or(AdoptionWait::Paused),
+                ))
             }
             Err((kind, error)) => {
                 self.managed.suppressed.store(true, Ordering::Release);
@@ -74,6 +176,7 @@ impl CoreService {
         op: &Operation,
         files: &Operation,
         mut p: Prepared,
+        explicit: bool,
     ) -> Result<Adoption, (FailureKind, String)> {
         let local = |e| (FailureKind::Local, e);
         let conflict = |e: &str| (FailureKind::Conflict, e.to_string());
@@ -83,16 +186,8 @@ impl CoreService {
             .source
             .as_ref()
             .ok_or_else(|| conflict("准备记录缺少来源"))?;
-        if s.managed
-            .blocked
-            .as_ref()
-            .is_some_and(|b| same_asset(&b.candidate, source))
-            && p.origin != Origin::Manual
-        {
-            return Ok(Adoption::Deferred);
-        }
-        if self.runtime.stopped().is_err() {
-            return Ok(Adoption::Deferred);
+        if let Some(reason) = self.adoption_wait(&s, &p, explicit) {
+            return Ok(Adoption::Deferred(reason));
         }
         self.managed.update(|v| v.phase = Phase::Preparing);
         if let Some(active) = &s.managed.active {
@@ -109,14 +204,14 @@ impl CoreService {
                 self.managed.consume_ready();
                 return Ok(Adoption::AlreadyCurrent);
             }
-            if s.managed.trial.is_some() && self.usable.load(Ordering::Acquire) {
-                return Ok(Adoption::Deferred);
-            }
             if settings::stable(&p.reference.version).map_err(local)?
                 < settings::stable(&active.version).map_err(local)?
             {
                 self.managed.clear_ready().map_err(local)?;
-                return Ok(Adoption::Deferred);
+                self.managed.update(|v| v.candidate = None);
+                self.managed
+                    .warn("准备版本低于当前版本，已保留当前核心；可重新检查更新".into());
+                return Ok(Adoption::Deferred(AdoptionWait::NotPrepared));
             }
         }
         let program = self
@@ -152,7 +247,10 @@ impl CoreService {
         }
         self.adoption_checkpoint("before_publish");
         if !self.adoption_allowed(op, files, &p) {
-            return Ok(Adoption::Deferred);
+            return Ok(Adoption::Deferred(
+                self.adoption_wait(&self.store.snapshot(), &p, explicit)
+                    .unwrap_or(AdoptionWait::Paused),
+            ));
         }
         let installed = settings::managed_path(&self.store.root, &p.reference).map_err(local)?;
         let staged = package::staged_path(&self.store.root, &p.reference).map_err(local)?;
@@ -162,6 +260,7 @@ impl CoreService {
             .managed
             .active
             .clone()
+            .filter(|_| s.managed.trial.is_none())
             .filter(|r| r.version != p.reference.version && self.verify(r, &op.cancel).is_ok())
             .or_else(|| {
                 s.managed.previous.clone().filter(|r| {
@@ -242,7 +341,7 @@ impl CoreService {
             if s.profile.mode == crate::profile::Mode::Generated {
                 "，连接时按需请求系统授权"
             } else {
-                ""
+                "，下次连接使用"
             }
         ));
         if let Err(e) = self.validate_pending(&op.cancel) {
