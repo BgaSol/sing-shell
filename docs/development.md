@@ -48,6 +48,8 @@ cargo test --manifest-path src-tauri/Cargo.toml --locked --test real_core -- --i
 
 `.github/workflows/check.yml` 从 `scripts/targets.mjs` 读取五原生目标，执行类型、格式、脚本、Rust 测试、生产构建和 smoke。ARM64 通过 Rust host 检查；Linux smoke 使用独立 D-Bus / Xvfb，设置 `WEBKIT_DISABLE_DMABUF_RENDERER=1`。
 
+依赖更新由 [.github/dependabot.yml](../.github/dependabot.yml) 配置：在默认分支生效后，每月检查根目录 npm、`src-tauri` Cargo 和 GitHub Actions 引用。每类最多保持两个未关闭的常规更新 PR，小版本和补丁更新分组，主版本更新单独审查。更新 PR 运行现有五平台 Check，由维护者审查合并。仓库同时启用 Dependabot 安全告警与安全更新；安全修复 PR 独立于月度常规更新计划和数量限制。Node.js / Rust 工具链版本与受管 sing-box 核心材料继续按现有流程维护。
+
 并行测试目录使用进程 ID、时间戳及进程内原子序号，并以 `create_dir` 拒绝复用已有目录，避免时钟精度不足造成不同测试争用同一实例锁。
 
 原有生命周期回归外，测试覆盖旧设置拒绝与备份初始化、修订冲突、慢校验取消/快照读取、关闭接纳、正式版本选择、坏签名与版本篡改、原站/镜像 404、网络限额和线路重试。smoke 在隔离数据目录中模拟未保存草稿并请求关闭，确认窗口仍保留到统一退出入口，防止窗口先销毁、进程却停留后台；不需要桌面输入。真实升级由不发行的 `upgrade-fixture` 驱动官方 updater；更高版本仅用临时配置生成，正式版本来源仍只有 Tauri 配置。
