@@ -8,7 +8,7 @@ impl SessionService {
         &self,
         settings: &settings::Settings,
         tunnel: tunnel::Snapshot,
-        core: core::Snapshot,
+        mut core: core::Snapshot,
     ) -> Snapshot {
         let generated = settings.profile.mode == crate::profile::Mode::Generated;
         let mut actual = self.runtime.snapshot();
@@ -20,6 +20,9 @@ impl SessionService {
             actual.cleanup_pending = tunnel.phase == tunnel::Phase::CleanupRequired;
         }
         let r = &actual;
+        if core.adoption_wait == Some(core::AdoptionWait::Cleanup) && r.pid.is_some() {
+            core.adoption_wait = Some(core::AdoptionWait::Running);
+        }
         let busy = self.gate.runtime_busy() || self.gate.closing() || !core.initialized;
         let editing = self.gate.connection_editing();
         let writable = !busy && !editing && !r.cleanup_pending && self.store.error().is_none();
@@ -138,6 +141,44 @@ impl SessionService {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn core_adoption_wait_distinguishes_a_running_tunnel_from_cleanup_without_a_pid() {
+        let root = std::env::temp_dir().join(format!(
+            "ss-adoption-view-{}",
+            crate::random::token().unwrap()
+        ));
+        let app = crate::app::Application::open(root.clone(), "0.0.0".into()).unwrap();
+        let settings = app.store.snapshot();
+        for (pid, expected) in [
+            (Some(42), core::AdoptionWait::Running),
+            (None, core::AdoptionWait::Cleanup),
+        ] {
+            let mut core = app.core.snapshot();
+            core.adoption_wait = Some(core::AdoptionWait::Cleanup);
+            let tunnel = tunnel::Snapshot {
+                phase: if pid.is_some() {
+                    tunnel::Phase::Running
+                } else {
+                    tunnel::Phase::CleanupRequired
+                },
+                runtime: runtime::RuntimeSnapshot {
+                    pid,
+                    ..Default::default()
+                },
+                ..Default::default()
+            };
+            assert_eq!(
+                app.session
+                    .project(&settings, tunnel, core)
+                    .core
+                    .adoption_wait,
+                Some(expected)
+            );
+        }
+        drop(app);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
     #[test]
     fn reconnect_projects_latest_current_node_without_mutating_selection_or_files() {
         let root =
