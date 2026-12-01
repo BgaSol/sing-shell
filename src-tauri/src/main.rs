@@ -35,7 +35,8 @@ fn frontend_ready(
 fn run_smoke(native: tauri::AppHandle, application: App, restore: bool) {
     tauri::async_runtime::spawn(async move {
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
-        while !application.updates.snapshot().initialized
+        while !native.state::<Smoke>().ready.load(Ordering::Acquire)
+            || !application.updates.snapshot().initialized
             || (restore && application.runtime.snapshot().status != "running")
         {
             if std::time::Instant::now() >= deadline {
