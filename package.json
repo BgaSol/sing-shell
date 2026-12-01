@@ -12,12 +12,12 @@
     "test": "cargo test --manifest-path src-tauri/Cargo.toml --features test-fixtures --locked"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "2.12.4",
+    "@tauri-apps/cli": "2.12.6",
     "typescript": "7.0.2",
-    "vite": "8.3.8"
+    "vite": "8.4.0"
   },
   "dependencies": {
-    "@tauri-apps/api": "2.12.4",
+    "@tauri-apps/api": "2.12.5",
     "@tauri-apps/plugin-clipboard-manager": "2.5.0"
   }
 }
