@@ -9,6 +9,7 @@
 - [软件更新](features/updates.md)：自动检查、下载网络、签名安装和受管核心
 - [图标与界面](features/appearance.md)：贝壳标识、多巴胺配色与界面状态
 - [设计规范](../DESIGN.md)：颜色角色、字体、组件与交互状态
+- [v0.18.2 发行记录](releases/v0.18.2.md)：依赖维护与构建产物下载更新
 - [v0.18.1 发行记录](releases/v0.18.1.md)：Windows 安装器与卸载器图标修复
 - [v0.18.1 包验证证据](releases/v0.18.1-verification.json)：五原生实际包、Windows 图标一致性与签名升级
 - [v0.18.0 发行记录](releases/v0.18.0.md)：统一重连、保存确认与状态读取边界
