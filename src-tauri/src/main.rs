@@ -57,18 +57,21 @@ fn run_smoke(native: tauri::AppHandle, application: App, restore: bool) {
                 return;
             }
         }
-        let result = async {
-            let window = native.get_webview_window("main").ok_or("主窗口缺失")?;
-            window_smoke::verify(&window).await
-        }
-        .await;
-        match result {
-            Ok(report) => *native.state::<Smoke>().window_drag.lock().unwrap() = Some(report),
-            Err(error) => {
-                let queued = native.clone();
-                let _ =
-                    queued.run_on_main_thread(move || smoke_failure(&native, &application, error));
-                return;
+        // Background restoration must retain its hidden/minimized window lifecycle.
+        if !restore {
+            let result = async {
+                let window = native.get_webview_window("main").ok_or("主窗口缺失")?;
+                window_smoke::verify(&window).await
+            }
+            .await;
+            match result {
+                Ok(report) => *native.state::<Smoke>().window_drag.lock().unwrap() = Some(report),
+                Err(error) => {
+                    let queued = native.clone();
+                    let _ = queued
+                        .run_on_main_thread(move || smoke_failure(&native, &application, error));
+                    return;
+                }
             }
         }
         tokio::time::sleep(std::time::Duration::from_millis(800)).await;
