@@ -113,7 +113,7 @@ jobs:
       - run: npm ci
       - run: npm run web:build
       - run: cargo build --manifest-path src-tauri/Cargo.toml --features test-fixtures --bin upgrade-fixture --locked
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           name: package-${{ matrix.target }}
           path: artifacts/
@@ -156,7 +156,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           pattern: package-*
           path: artifacts/
@@ -168,7 +168,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/verification-artifacts.mjs
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           artifact-ids: ${{ steps.verification.outputs.ids }}
           path: artifacts/verification/
