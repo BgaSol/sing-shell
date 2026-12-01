@@ -248,11 +248,6 @@ button,
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.drag-region {
-  align-self: stretch;
-  flex: 1;
-  min-width: 12px;
-}
 .topbar-operations {
   grid-column: 4;
   grid-row: 1;

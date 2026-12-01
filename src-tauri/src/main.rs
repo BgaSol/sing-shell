@@ -6,6 +6,7 @@ use std::{
 };
 use tauri::{Manager, State};
 mod commands;
+mod window_smoke;
 use commands::*;
 type App = Arc<Application>;
 struct Smoke {
@@ -14,6 +15,7 @@ struct Smoke {
     restore: bool,
     ready: std::sync::atomic::AtomicBool,
     native_menu: std::sync::Mutex<Option<serde_json::Value>>,
+    window_drag: std::sync::Mutex<Option<serde_json::Value>>,
 }
 
 #[tauri::command]
@@ -51,6 +53,20 @@ fn run_smoke(native: tauri::AppHandle, application: App, restore: bool) {
                 tauri::async_runtime::spawn_blocking(move || smoke_core_recovery(&app)).await;
             if let Err(error) = result.map_err(|e| e.to_string()).and_then(|v| v) {
                 smoke_failure(&native, &application, error);
+                return;
+            }
+        }
+        let result = async {
+            let window = native.get_webview_window("main").ok_or("主窗口缺失")?;
+            window_smoke::verify(&window).await
+        }
+        .await;
+        match result {
+            Ok(report) => *native.state::<Smoke>().window_drag.lock().unwrap() = Some(report),
+            Err(error) => {
+                let queued = native.clone();
+                let _ =
+                    queued.run_on_main_thread(move || smoke_failure(&native, &application, error));
                 return;
             }
         }
@@ -224,7 +240,7 @@ fn smoke_finish(native: &tauri::AppHandle, app: &App, intercepted: bool) -> Resu
             .items
             .get(&Component::App)
             .is_some_and(|i| i.phase == "ready");
-    let report = serde_json::json!({"desktopError":desktop.error,"trayMenu":tray_menu,"completed":true,"frontendReady":true,"closeRequestIntercepted":intercepted,"restoredPid":app.runtime.snapshot().pid,"reactivated":smoke.restore && desktop.visible,"installThroughLifecycle":install,"loginSource":std::env::args_os().any(|a|a=="--login-start"),"restartArgsNormalized":!native.env().args_os.iter().any(|a|a=="--login-start"),"draftRetained":app.dirty.load(Ordering::Acquire),"trayAvailable":desktop.tray_available,"backgroundFallback":!cfg!(target_os="linux") && !desktop.tray_available,"loginIO":true,"loginRegistration":login_registration,"version":native.package_info().version.to_string(),"target":sing_shell::TARGET,"settings":app.store.snapshot().public(),"storageError":app.store.error()});
+    let report = serde_json::json!({"desktopError":desktop.error,"trayMenu":tray_menu,"windowDrag":smoke.window_drag.lock().unwrap().clone(),"completed":true,"frontendReady":true,"closeRequestIntercepted":intercepted,"restoredPid":app.runtime.snapshot().pid,"reactivated":smoke.restore && desktop.visible,"installThroughLifecycle":install,"loginSource":std::env::args_os().any(|a|a=="--login-start"),"restartArgsNormalized":!native.env().args_os.iter().any(|a|a=="--login-start"),"draftRetained":app.dirty.load(Ordering::Acquire),"trayAvailable":desktop.tray_available,"backgroundFallback":!cfg!(target_os="linux") && !desktop.tray_available,"loginIO":true,"loginRegistration":login_registration,"version":native.package_info().version.to_string(),"target":sing_shell::TARGET,"settings":app.store.snapshot().public(),"storageError":app.store.error()});
     #[cfg(target_os = "macos")]
     let report = {
         let window = native.get_webview_window("main").ok_or("主窗口缺失")?;
@@ -335,6 +351,7 @@ fn main() {
                 restore: std::env::args_os().any(|a| a == "--restore-test"),
                 ready: std::sync::atomic::AtomicBool::new(false),
                 native_menu: Default::default(),
+                window_drag: Default::default(),
             });
             sing_shell::desktop::webview::create_main(tauri)?;
             let native = tauri.handle().clone();

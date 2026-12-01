@@ -10,7 +10,7 @@
   </head>
   <body>
     <div id="app-shell">
-      <header class="topbar">
+      <header class="topbar" data-tauri-drag-region="deep">
         <div class="app-identity" aria-label="Sing Shell">
           <div class="app-brand">
             <img src="/icon.svg" width="26" height="26" alt="" /><strong
@@ -24,9 +24,8 @@
             <strong id="connection-node">尚未连接</strong>
             <p id="connection-summary"></p>
           </div>
-          <div class="drag-region" data-tauri-drag-region></div>
         </div>
-        <div class="topbar-operations">
+        <div class="topbar-operations" data-tauri-drag-region="false">
           <label class="topbar-ipv4" for="ipv4-compatibility"
             >IPv4 兼容
             <span class="switch"
@@ -39,7 +38,7 @@
             <button id="stop" type="button" hidden>断开</button>
           </div>
         </div>
-        <div class="window-controls">
+        <div class="window-controls" data-tauri-drag-region="false">
           <button id="window-minimize" aria-label="最小化">
             <svg class="icon" data-icon="minimize"></svg></button
           ><button id="window-maximize" aria-label="最大化">
@@ -48,7 +47,7 @@
             <svg class="icon" data-icon="close"></svg>
           </button>
         </div>
-        <div class="topbar-feedback">
+        <div class="topbar-feedback" data-tauri-drag-region="false">
           <p
             id="connection-settings-result"
             data-copyable
