@@ -102,6 +102,30 @@ function windowsInstallation(executable,scope){
   const code=String.raw`$ErrorActionPreference='Stop';$hive=if($env:SING_SHELL_INSTALL_SCOPE -eq '/AllUsers'){'HKLM:'}else{'HKCU:'};$other=if($hive -eq 'HKLM:'){'HKCU:'}else{'HKLM:'};$key='\Software\Microsoft\Windows\CurrentVersion\Uninstall\Sing Shell';$expected=Split-Path -Parent $env:SING_SHELL_LOGIN_EXE;$location=(Get-ItemPropertyValue -LiteralPath ($hive+$key) -Name InstallLocation).Trim('"');if($location -ne $expected){throw 'Installation scope or path changed'};if(Test-Path -LiteralPath ($other+$key)){throw 'Duplicate installation in the other scope'}`;
   run('powershell.exe',['-NoProfile','-Command',code],{SING_SHELL_INSTALL_SCOPE:scope,SING_SHELL_LOGIN_EXE:executable});
 }
+function windowsInstallerIcons(installer,install){
+  const files=[path.resolve('src-tauri/icons/icon.ico'),installer,path.join(install,'sing-shell.exe'),path.join(install,'uninstall.exe')];
+  const code=String.raw`$ErrorActionPreference='Stop';Add-Type -AssemblyName System.Drawing
+  $icons=foreach($file in ($env:SING_SHELL_ICON_FILES|ConvertFrom-Json)){
+    $icon=[System.Drawing.Icon]::ExtractAssociatedIcon($file)
+    try{
+      $bitmap=$icon.ToBitmap()
+      try{
+        $stream=New-Object IO.MemoryStream
+        try{
+          $bitmap.Save($stream,[System.Drawing.Imaging.ImageFormat]::Png)
+          $sha=[Security.Cryptography.SHA256]::Create()
+          try{$hash=[BitConverter]::ToString($sha.ComputeHash($stream.ToArray())).Replace('-','').ToLowerInvariant()}finally{$sha.Dispose()}
+          @{file=$file;width=$bitmap.Width;height=$bitmap.Height;sha256=$hash}
+        }finally{$stream.Dispose()}
+      }finally{$bitmap.Dispose()}
+    }finally{$icon.Dispose()}
+  };ConvertTo-Json -InputObject @($icons) -Compress`;
+  const icons=JSON.parse(execFileSync('powershell.exe',['-NoProfile','-Command',code],{encoding:'utf8',windowsHide:true,timeout:15_000,env:{...process.env,SING_SHELL_ICON_FILES:JSON.stringify(files)}}));
+  assert.equal(icons.length,files.length);
+  for(const icon of icons.slice(1))assert.equal(icon.sha256,icons[0].sha256,`embedded application icon differs: ${icon.file}`);
+  (report.installerIcons??=[]).push({install,icons});
+  report.verified.push('NSIS installer, installed application and uninstaller embed the application icon');
+}
 function registrationSmoke(executable,isImage=false){
   const data=path.join(directory,'registration-data');fs.mkdirSync(data,{recursive:true});
   const env={SING_SHELL_TEST_DATA:data,SING_SHELL_VERIFY_REGISTRATION:'1',XDG_CONFIG_HOME:path.join(data,'xdg')};
@@ -152,7 +176,7 @@ try{
       const executable=path.join(install,'sing-shell.exe');
       run(file('nsis'),['/S',scope,`/D=${install}`]);
       try{
-        windowsInstallation(executable,scope);ruleResources(install);
+        windowsInstallation(executable,scope);windowsInstallerIcons(file('nsis'),install);ruleResources(install);
         networkPackage(executable,`actual NSIS ${scope} application: authorized worker, encrypted IPv4/IPv6 TCP/UDP TUN forwarding and network cleanup`);
         registrationSmoke(executable);windowsLogin('seed',executable);
         smoke(executable,`NSIS ${scope} installed executable: native architecture, WebView, IPC and exit`);
