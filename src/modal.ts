@@ -11,6 +11,7 @@ export class Modal {
   private generation = 0;
   private trigger: HTMLElement | null = null;
   private deciding: Promise<boolean> | null = null;
+  private cancelDecision: (() => void) | null = null;
   constructor() {
     element("modal-close").onclick = () => void this.mayLeave();
     this.dialog.oncancel = (e) => {
@@ -53,7 +54,8 @@ export class Modal {
     this.submitLabel = label;
   }
   close() {
-    if (this.work) return;
+    if (this.work || !this.open) return;
+    this.cancelDecision?.();
     this.generation++;
     this.cleanup();
     this.submit = null;
@@ -102,13 +104,19 @@ export class Modal {
     return this.work;
   }
   async mayLeave(exiting = false): Promise<boolean> {
-    if (this.work) await this.work;
+    const token = this.generation;
+    if (this.work && !(await this.work)) return false;
     if (!this.open) return true;
-    if (!this.dirty()) {
+    if (token !== this.generation) return false;
+    if (this.deciding) {
+      if (exiting) return this.deciding;
+      this.cancelDecision?.();
+      return false;
+    }
+    if (!exiting || !this.dirty()) {
       this.close();
       return true;
     }
-    if (this.deciding) return this.deciding;
     const focus = document.activeElement as HTMLElement;
     const keydown = this.content.onkeydown;
     this.content.onkeydown = null;
@@ -129,26 +137,34 @@ export class Modal {
         this.actions.hidden = false;
         this.content.onkeydown = keydown;
         this.deciding = null;
+        this.cancelDecision = null;
       };
-      const back = button("继续编辑", () => {
+      const cancel = () => {
         restore();
         focus?.focus();
         resolve(false);
-      });
+      };
+      this.cancelDecision = cancel;
+      const back = button("继续编辑", cancel);
       const discard = button("放弃并继续", () => {
         restore();
         this.close();
         resolve(true);
       });
       const actions = el("div", "actions");
-      if (exiting && this.submit)
+      if (this.submit)
         actions.append(
           button(
             this.submitLabel,
             () => {
               const submit = this.submit!;
               restore();
-              void submit().then(resolve);
+              void Promise.resolve()
+                .then(submit)
+                .then(resolve, (reason) => {
+                  if (this.valid(token)) this.error(reason);
+                  resolve(false);
+                });
             },
             "primary",
           ),
