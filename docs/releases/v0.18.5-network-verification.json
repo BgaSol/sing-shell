@@ -1,0 +1,1546 @@
+{
+  "version": "0.18.5",
+  "source": "c4b568513aea36e445f90053732299a6a35005b6",
+  "networkRun": "46943439526",
+  "checkRun": "46943587388",
+  "run": {
+    "id": 46943439526,
+    "attempt": 1,
+    "status": "completed",
+    "conclusion": "success",
+    "source": "c4b568513aea36e445f90053732299a6a35005b6",
+    "url": "https://github.com/BgaSol/sing-shell/actions/runs/46943439526",
+    "jobs": [
+      {
+        "id": 143684507447,
+        "name": "select",
+        "status": "completed",
+        "conclusion": "success",
+        "startedAt": "2026-12-02T18:44:03Z",
+        "completedAt": "2026-12-02T18:44:14Z",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1,
+            "started_at": "2026-12-02T18:44:03Z",
+            "completed_at": "2026-12-02T18:44:05Z"
+          },
+          {
+            "name": "Run actions/checkout@v7",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2,
+            "started_at": "2026-12-02T18:44:05Z",
+            "completed_at": "2026-12-02T18:44:06Z"
+          },
+          {
+            "name": "Run actions/setup-node@v7",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3,
+            "started_at": "2026-12-02T18:44:06Z",
+            "completed_at": "2026-12-02T18:44:11Z"
+          },
+          {
+            "name": "Run node scripts/ci-matrix.mjs",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4,
+            "started_at": "2026-12-02T18:44:11Z",
+            "completed_at": "2026-12-02T18:44:12Z"
+          },
+          {
+            "name": "Post Run actions/setup-node@v7",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7,
+            "started_at": "2026-12-02T18:44:12Z",
+            "completed_at": "2026-12-02T18:44:12Z"
+          },
+          {
+            "name": "Post Run actions/checkout@v7",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8,
+            "started_at": "2026-12-02T18:44:12Z",
+            "completed_at": "2026-12-02T18:44:12Z"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9,
+            "started_at": "2026-12-02T18:44:12Z",
+            "completed_at": "2026-12-02T18:44:12Z"
+          }
+        ]
+      },
+      {
+        "id": 143684665561,
+        "name": "native (macos-26, aarch64-apple-darwin, dmg,app)",
+        "status": "completed",
+        "conclusion": "success",
+        "startedAt": "2026-12-02T18:44:19Z",
+        "completedAt": "2026-12-02T18:49:24Z",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1,
+            "started_at": "2026-12-02T18:44:20Z",
+            "completed_at": "2026-12-02T18:44:22Z"
+          },
+          {
+            "name": "Run actions/checkout@v7",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2,
+            "started_at": "2026-12-02T18:44:22Z",
+            "completed_at": "2026-12-02T18:44:23Z"
+          },
+          {
+            "name": "Run actions/setup-node@v7",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3,
+            "started_at": "2026-12-02T18:44:23Z",
+            "completed_at": "2026-12-02T18:44:28Z"
+          },
+          {
+            "name": "Native privileged TUN preflight (Windows)",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 4,
+            "started_at": "2026-12-02T18:44:28Z",
+            "completed_at": "2026-12-02T18:44:28Z"
+          },
+          {
+            "name": "Native privileged TUN preflight (Unix)",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5,
+            "started_at": "2026-12-02T18:44:28Z",
+            "completed_at": "2026-12-02T18:44:40Z"
+          },
+          {
+            "name": "TUN bypass DNS prerequisite (Windows)",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 6,
+            "started_at": "2026-12-02T18:44:40Z",
+            "completed_at": "2026-12-02T18:44:40Z"
+          },
+          {
+            "name": "TUN bypass DNS prerequisite (Unix)",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7,
+            "started_at": "2026-12-02T18:44:40Z",
+            "completed_at": "2026-12-02T18:44:41Z"
+          },
+          {
+            "name": "Run dtolnay/rust-toolchain@master",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8,
+            "started_at": "2026-12-02T18:44:41Z",
+            "completed_at": "2026-12-02T18:44:47Z"
+          },
+          {
+            "name": "Run Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9,
+            "started_at": "2026-12-02T18:44:47Z",
+            "completed_at": "2026-12-02T18:45:20Z"
+          },
+          {
+            "name": "Linux build dependencies",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 10,
+            "started_at": "2026-12-02T18:45:20Z",
+            "completed_at": "2026-12-02T18:45:20Z"
+          },
+          {
+            "name": "Run npm ci",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11,
+            "started_at": "2026-12-02T18:45:20Z",
+            "completed_at": "2026-12-02T18:45:21Z"
+          },
+          {
+            "name": "Run npm run web:build",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12,
+            "started_at": "2026-12-02T18:45:21Z",
+            "completed_at": "2026-12-02T18:45:22Z"
+          },
+          {
+            "name": "Run cargo build --release --manifest-path src-tauri/Cargo.toml --features test-fixtures --bin network-fixture --locked",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 13,
+            "started_at": "2026-12-02T18:45:22Z",
+            "completed_at": "2026-12-02T18:46:42Z"
+          },
+          {
+            "name": "Official core Fake-IP and verified TLS contract",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 14,
+            "started_at": "2026-12-02T18:46:42Z",
+            "completed_at": "2026-12-02T18:47:36Z"
+          },
+          {
+            "name": "Production worker and generated TUN integration (Windows)",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 15,
+            "started_at": "2026-12-02T18:47:36Z",
+            "completed_at": "2026-12-02T18:47:36Z"
+          },
+          {
+            "name": "Production worker and generated TUN integration (Unix)",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 16,
+            "started_at": "2026-12-02T18:47:36Z",
+            "completed_at": "2026-12-02T18:49:17Z"
+          },
+          {
+            "name": "Run actions/upload-artifact@v7",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 17,
+            "started_at": "2026-12-02T18:49:17Z",
+            "completed_at": "2026-12-02T18:49:19Z"
+          },
+          {
+            "name": "Post Run Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 32,
+            "started_at": "2026-12-02T18:49:19Z",
+            "completed_at": "2026-12-02T18:49:19Z"
+          },
+          {
+            "name": "Post Run actions/setup-node@v7",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 33,
+            "started_at": "2026-12-02T18:49:19Z",
+            "completed_at": "2026-12-02T18:49:19Z"
+          },
+          {
+            "name": "Post Run actions/checkout@v7",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 34,
+            "started_at": "2026-12-02T18:49:19Z",
+            "completed_at": "2026-12-02T18:49:19Z"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 35,
+            "started_at": "2026-12-02T18:49:19Z",
+            "completed_at": "2026-12-02T18:49:21Z"
+          }
+        ]
+      },
+      {
+        "id": 143684665576,
+        "name": "native (ubuntu-22.04-arm, aarch64-unknown-linux-gnu, deb,appimage)",
+        "status": "completed",
+        "conclusion": "success",
+        "startedAt": "2026-12-02T18:44:20Z",
+        "completedAt": "2026-12-02T18:49:30Z",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1,
+            "started_at": "2026-12-02T18:44:21Z",
+            "completed_at": "2026-12-02T18:44:22Z"
+          },
+          {
+            "name": "Run actions/checkout@v7",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2,
+            "started_at": "2026-12-02T18:44:23Z",
+            "completed_at": "2026-12-02T18:44:24Z"
+          },
+          {
+            "name": "Run actions/setup-node@v7",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3,
+            "started_at": "2026-12-02T18:44:24Z",
+            "completed_at": "2026-12-02T18:44:28Z"
+          },
+          {
+            "name": "Native privileged TUN preflight (Windows)",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 4,
+            "started_at": "2026-12-02T18:44:28Z",
+            "completed_at": "2026-12-02T18:44:28Z"
+          },
+          {
+            "name": "Native privileged TUN preflight (Unix)",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5,
+            "started_at": "2026-12-02T18:44:28Z",
+            "completed_at": "2026-12-02T18:44:40Z"
+          },
+          {
+            "name": "TUN bypass DNS prerequisite (Windows)",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 6,
+            "started_at": "2026-12-02T18:44:40Z",
+            "completed_at": "2026-12-02T18:44:40Z"
+          },
+          {
+            "name": "TUN bypass DNS prerequisite (Unix)",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7,
+            "started_at": "2026-12-02T18:44:40Z",
+            "completed_at": "2026-12-02T18:44:41Z"
+          },
+          {
+            "name": "Run dtolnay/rust-toolchain@master",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8,
+            "started_at": "2026-12-02T18:44:41Z",
+            "completed_at": "2026-12-02T18:44:46Z"
+          },
+          {
+            "name": "Run Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9,
+            "started_at": "2026-12-02T18:44:46Z",
+            "completed_at": "2026-12-02T18:45:13Z"
+          },
+          {
+            "name": "Linux build dependencies",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10,
+            "started_at": "2026-12-02T18:45:13Z",
+            "completed_at": "2026-12-02T18:45:49Z"
+          },
+          {
+            "name": "Run npm ci",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11,
+            "started_at": "2026-12-02T18:45:49Z",
+            "completed_at": "2026-12-02T18:45:50Z"
+          },
+          {
+            "name": "Run npm run web:build",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12,
+            "started_at": "2026-12-02T18:45:50Z",
+            "completed_at": "2026-12-02T18:45:51Z"
+          },
+          {
+            "name": "Run cargo build --release --manifest-path src-tauri/Cargo.toml --features test-fixtures --bin network-fixture --locked",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 13,
+            "started_at": "2026-12-02T18:45:51Z",
+            "completed_at": "2026-12-02T18:46:37Z"
+          },
+          {
+            "name": "Official core Fake-IP and verified TLS contract",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 14,
+            "started_at": "2026-12-02T18:46:37Z",
+            "completed_at": "2026-12-02T18:48:01Z"
+          },
+          {
+            "name": "Production worker and generated TUN integration (Windows)",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 15,
+            "started_at": "2026-12-02T18:48:01Z",
+            "completed_at": "2026-12-02T18:48:01Z"
+          },
+          {
+            "name": "Production worker and generated TUN integration (Unix)",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 16,
+            "started_at": "2026-12-02T18:48:01Z",
+            "completed_at": "2026-12-02T18:49:21Z"
+          },
+          {
+            "name": "Run actions/upload-artifact@v7",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 17,
+            "started_at": "2026-12-02T18:49:21Z",
+            "completed_at": "2026-12-02T18:49:27Z"
+          },
+          {
+            "name": "Post Run Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 32,
+            "started_at": "2026-12-02T18:49:27Z",
+            "completed_at": "2026-12-02T18:49:27Z"
+          },
+          {
+            "name": "Post Run actions/setup-node@v7",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 33,
+            "started_at": "2026-12-02T18:49:27Z",
+            "completed_at": "2026-12-02T18:49:27Z"
+          },
+          {
+            "name": "Post Run actions/checkout@v7",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 34,
+            "started_at": "2026-12-02T18:49:27Z",
+            "completed_at": "2026-12-02T18:49:28Z"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 35,
+            "started_at": "2026-12-02T18:49:28Z",
+            "completed_at": "2026-12-02T18:49:28Z"
+          }
+        ]
+      },
+      {
+        "id": 143684665603,
+        "name": "native (windows-2025, x86_64-pc-windows-msvc, nsis)",
+        "status": "completed",
+        "conclusion": "success",
+        "startedAt": "2026-12-02T18:44:17Z",
+        "completedAt": "2026-12-02T18:49:47Z",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1,
+            "started_at": "2026-12-02T18:44:18Z",
+            "completed_at": "2026-12-02T18:44:20Z"
+          },
+          {
+            "name": "Run actions/checkout@v7",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2,
+            "started_at": "2026-12-02T18:44:20Z",
+            "completed_at": "2026-12-02T18:44:24Z"
+          },
+          {
+            "name": "Run actions/setup-node@v7",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3,
+            "started_at": "2026-12-02T18:44:24Z",
+            "completed_at": "2026-12-02T18:44:31Z"
+          },
+          {
+            "name": "Native privileged TUN preflight (Windows)",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4,
+            "started_at": "2026-12-02T18:44:31Z",
+            "completed_at": "2026-12-02T18:44:47Z"
+          },
+          {
+            "name": "Native privileged TUN preflight (Unix)",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 5,
+            "started_at": "2026-12-02T18:44:47Z",
+            "completed_at": "2026-12-02T18:44:47Z"
+          },
+          {
+            "name": "TUN bypass DNS prerequisite (Windows)",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6,
+            "started_at": "2026-12-02T18:44:47Z",
+            "completed_at": "2026-12-02T18:44:48Z"
+          },
+          {
+            "name": "TUN bypass DNS prerequisite (Unix)",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 7,
+            "started_at": "2026-12-02T18:44:48Z",
+            "completed_at": "2026-12-02T18:44:48Z"
+          },
+          {
+            "name": "Run dtolnay/rust-toolchain@master",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8,
+            "started_at": "2026-12-02T18:44:48Z",
+            "completed_at": "2026-12-02T18:44:58Z"
+          },
+          {
+            "name": "Run Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9,
+            "started_at": "2026-12-02T18:44:58Z",
+            "completed_at": "2026-12-02T18:45:28Z"
+          },
+          {
+            "name": "Linux build dependencies",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 10,
+            "started_at": "2026-12-02T18:45:28Z",
+            "completed_at": "2026-12-02T18:45:28Z"
+          },
+          {
+            "name": "Run npm ci",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11,
+            "started_at": "2026-12-02T18:45:28Z",
+            "completed_at": "2026-12-02T18:45:38Z"
+          },
+          {
+            "name": "Run npm run web:build",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12,
+            "started_at": "2026-12-02T18:45:38Z",
+            "completed_at": "2026-12-02T18:45:39Z"
+          },
+          {
+            "name": "Run cargo build --release --manifest-path src-tauri/Cargo.toml --features test-fixtures --bin network-fixture --locked",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 13,
+            "started_at": "2026-12-02T18:45:39Z",
+            "completed_at": "2026-12-02T18:46:59Z"
+          },
+          {
+            "name": "Official core Fake-IP and verified TLS contract",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 14,
+            "started_at": "2026-12-02T18:46:59Z",
+            "completed_at": "2026-12-02T18:48:16Z"
+          },
+          {
+            "name": "Production worker and generated TUN integration (Windows)",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 15,
+            "started_at": "2026-12-02T18:48:16Z",
+            "completed_at": "2026-12-02T18:49:43Z"
+          },
+          {
+            "name": "Production worker and generated TUN integration (Unix)",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 16,
+            "started_at": "2026-12-02T18:49:43Z",
+            "completed_at": "2026-12-02T18:49:43Z"
+          },
+          {
+            "name": "Run actions/upload-artifact@v7",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 17,
+            "started_at": "2026-12-02T18:49:43Z",
+            "completed_at": "2026-12-02T18:49:44Z"
+          },
+          {
+            "name": "Post Run Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 32,
+            "started_at": "2026-12-02T18:49:44Z",
+            "completed_at": "2026-12-02T18:49:44Z"
+          },
+          {
+            "name": "Post Run actions/setup-node@v7",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 33,
+            "started_at": "2026-12-02T18:49:44Z",
+            "completed_at": "2026-12-02T18:49:44Z"
+          },
+          {
+            "name": "Post Run actions/checkout@v7",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 34,
+            "started_at": "2026-12-02T18:49:44Z",
+            "completed_at": "2026-12-02T18:49:46Z"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 35,
+            "started_at": "2026-12-02T18:49:46Z",
+            "completed_at": "2026-12-02T18:49:46Z"
+          }
+        ]
+      },
+      {
+        "id": 143684665645,
+        "name": "native (windows-11-arm, aarch64-pc-windows-msvc, nsis)",
+        "status": "completed",
+        "conclusion": "success",
+        "startedAt": "2026-12-02T18:44:18Z",
+        "completedAt": "2026-12-02T18:52:55Z",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1,
+            "started_at": "2026-12-02T18:44:19Z",
+            "completed_at": "2026-12-02T18:44:21Z"
+          },
+          {
+            "name": "Run actions/checkout@v7",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2,
+            "started_at": "2026-12-02T18:44:21Z",
+            "completed_at": "2026-12-02T18:44:29Z"
+          },
+          {
+            "name": "Run actions/setup-node@v7",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3,
+            "started_at": "2026-12-02T18:44:29Z",
+            "completed_at": "2026-12-02T18:44:38Z"
+          },
+          {
+            "name": "Native privileged TUN preflight (Windows)",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4,
+            "started_at": "2026-12-02T18:44:38Z",
+            "completed_at": "2026-12-02T18:46:03Z"
+          },
+          {
+            "name": "Native privileged TUN preflight (Unix)",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 5,
+            "started_at": "2026-12-02T18:46:03Z",
+            "completed_at": "2026-12-02T18:46:03Z"
+          },
+          {
+            "name": "TUN bypass DNS prerequisite (Windows)",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6,
+            "started_at": "2026-12-02T18:46:03Z",
+            "completed_at": "2026-12-02T18:46:05Z"
+          },
+          {
+            "name": "TUN bypass DNS prerequisite (Unix)",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 7,
+            "started_at": "2026-12-02T18:46:05Z",
+            "completed_at": "2026-12-02T18:46:05Z"
+          },
+          {
+            "name": "Run dtolnay/rust-toolchain@master",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8,
+            "started_at": "2026-12-02T18:46:05Z",
+            "completed_at": "2026-12-02T18:46:16Z"
+          },
+          {
+            "name": "Run Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9,
+            "started_at": "2026-12-02T18:46:16Z",
+            "completed_at": "2026-12-02T18:47:04Z"
+          },
+          {
+            "name": "Linux build dependencies",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 10,
+            "started_at": "2026-12-02T18:47:04Z",
+            "completed_at": "2026-12-02T18:47:04Z"
+          },
+          {
+            "name": "Run npm ci",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11,
+            "started_at": "2026-12-02T18:47:04Z",
+            "completed_at": "2026-12-02T18:47:08Z"
+          },
+          {
+            "name": "Run npm run web:build",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12,
+            "started_at": "2026-12-02T18:47:08Z",
+            "completed_at": "2026-12-02T18:47:10Z"
+          },
+          {
+            "name": "Run cargo build --release --manifest-path src-tauri/Cargo.toml --features test-fixtures --bin network-fixture --locked",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 13,
+            "started_at": "2026-12-02T18:47:10Z",
+            "completed_at": "2026-12-02T18:48:39Z"
+          },
+          {
+            "name": "Official core Fake-IP and verified TLS contract",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 14,
+            "started_at": "2026-12-02T18:48:39Z",
+            "completed_at": "2026-12-02T18:50:49Z"
+          },
+          {
+            "name": "Production worker and generated TUN integration (Windows)",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 15,
+            "started_at": "2026-12-02T18:50:49Z",
+            "completed_at": "2026-12-02T18:52:47Z"
+          },
+          {
+            "name": "Production worker and generated TUN integration (Unix)",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 16,
+            "started_at": "2026-12-02T18:52:47Z",
+            "completed_at": "2026-12-02T18:52:47Z"
+          },
+          {
+            "name": "Run actions/upload-artifact@v7",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 17,
+            "started_at": "2026-12-02T18:52:47Z",
+            "completed_at": "2026-12-02T18:52:48Z"
+          },
+          {
+            "name": "Post Run Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 32,
+            "started_at": "2026-12-02T18:52:48Z",
+            "completed_at": "2026-12-02T18:52:48Z"
+          },
+          {
+            "name": "Post Run actions/setup-node@v7",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 33,
+            "started_at": "2026-12-02T18:52:48Z",
+            "completed_at": "2026-12-02T18:52:49Z"
+          },
+          {
+            "name": "Post Run actions/checkout@v7",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 34,
+            "started_at": "2026-12-02T18:52:49Z",
+            "completed_at": "2026-12-02T18:52:53Z"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 35,
+            "started_at": "2026-12-02T18:52:53Z",
+            "completed_at": "2026-12-02T18:52:53Z"
+          }
+        ]
+      },
+      {
+        "id": 143684665702,
+        "name": "native (ubuntu-22.04, x86_64-unknown-linux-gnu, deb,appimage)",
+        "status": "completed",
+        "conclusion": "success",
+        "startedAt": "2026-12-02T18:44:18Z",
+        "completedAt": "2026-12-02T18:49:37Z",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1,
+            "started_at": "2026-12-02T18:44:18Z",
+            "completed_at": "2026-12-02T18:44:20Z"
+          },
+          {
+            "name": "Run actions/checkout@v7",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2,
+            "started_at": "2026-12-02T18:44:20Z",
+            "completed_at": "2026-12-02T18:44:21Z"
+          },
+          {
+            "name": "Run actions/setup-node@v7",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3,
+            "started_at": "2026-12-02T18:44:21Z",
+            "completed_at": "2026-12-02T18:44:26Z"
+          },
+          {
+            "name": "Native privileged TUN preflight (Windows)",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 4,
+            "started_at": "2026-12-02T18:44:26Z",
+            "completed_at": "2026-12-02T18:44:26Z"
+          },
+          {
+            "name": "Native privileged TUN preflight (Unix)",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5,
+            "started_at": "2026-12-02T18:44:26Z",
+            "completed_at": "2026-12-02T18:44:39Z"
+          },
+          {
+            "name": "TUN bypass DNS prerequisite (Windows)",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 6,
+            "started_at": "2026-12-02T18:44:39Z",
+            "completed_at": "2026-12-02T18:44:39Z"
+          },
+          {
+            "name": "TUN bypass DNS prerequisite (Unix)",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7,
+            "started_at": "2026-12-02T18:44:39Z",
+            "completed_at": "2026-12-02T18:44:40Z"
+          },
+          {
+            "name": "Run dtolnay/rust-toolchain@master",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8,
+            "started_at": "2026-12-02T18:44:40Z",
+            "completed_at": "2026-12-02T18:44:49Z"
+          },
+          {
+            "name": "Run Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9,
+            "started_at": "2026-12-02T18:44:49Z",
+            "completed_at": "2026-12-02T18:45:28Z"
+          },
+          {
+            "name": "Linux build dependencies",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10,
+            "started_at": "2026-12-02T18:45:28Z",
+            "completed_at": "2026-12-02T18:45:57Z"
+          },
+          {
+            "name": "Run npm ci",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11,
+            "started_at": "2026-12-02T18:45:57Z",
+            "completed_at": "2026-12-02T18:45:59Z"
+          },
+          {
+            "name": "Run npm run web:build",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12,
+            "started_at": "2026-12-02T18:45:59Z",
+            "completed_at": "2026-12-02T18:45:59Z"
+          },
+          {
+            "name": "Run cargo build --release --manifest-path src-tauri/Cargo.toml --features test-fixtures --bin network-fixture --locked",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 13,
+            "started_at": "2026-12-02T18:45:59Z",
+            "completed_at": "2026-12-02T18:46:56Z"
+          },
+          {
+            "name": "Official core Fake-IP and verified TLS contract",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 14,
+            "started_at": "2026-12-02T18:46:56Z",
+            "completed_at": "2026-12-02T18:48:08Z"
+          },
+          {
+            "name": "Production worker and generated TUN integration (Windows)",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 15,
+            "started_at": "2026-12-02T18:48:08Z",
+            "completed_at": "2026-12-02T18:48:08Z"
+          },
+          {
+            "name": "Production worker and generated TUN integration (Unix)",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 16,
+            "started_at": "2026-12-02T18:48:08Z",
+            "completed_at": "2026-12-02T18:49:33Z"
+          },
+          {
+            "name": "Run actions/upload-artifact@v7",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 17,
+            "started_at": "2026-12-02T18:49:33Z",
+            "completed_at": "2026-12-02T18:49:34Z"
+          },
+          {
+            "name": "Post Run Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 32,
+            "started_at": "2026-12-02T18:49:34Z",
+            "completed_at": "2026-12-02T18:49:34Z"
+          },
+          {
+            "name": "Post Run actions/setup-node@v7",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 33,
+            "started_at": "2026-12-02T18:49:34Z",
+            "completed_at": "2026-12-02T18:49:34Z"
+          },
+          {
+            "name": "Post Run actions/checkout@v7",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 34,
+            "started_at": "2026-12-02T18:49:34Z",
+            "completed_at": "2026-12-02T18:49:35Z"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 35,
+            "started_at": "2026-12-02T18:49:35Z",
+            "completed_at": "2026-12-02T18:49:35Z"
+          }
+        ]
+      }
+    ]
+  },
+  "reports": [
+    {
+      "target": "x86_64-pc-windows-msvc",
+      "artifact": {
+        "id": 15639224769,
+        "name": "network-preflight-x86_64-pc-windows-msvc",
+        "createdAt": "2026-12-02T18:49:44Z"
+      },
+      "files": [
+        {
+          "file": "fakeip-x86_64-pc-windows-msvc-report.json",
+          "report": {
+            "target": "x86_64-pc-windows-msvc",
+            "coreVersion": "1.14.4",
+            "passed": true,
+            "offlineFirstInstall": true,
+            "verified": [
+              "production DNS rules return IPv4 Fake-IP and empty AAAA",
+              "core resolves real business addresses while node bootstrap uses IPv6",
+              "IPv6 fixture accepts TCP but fails TLS; IPv4 compatibility completes verified TLS",
+              "candidate check leaves the running cache usable",
+              "cached Fake-IP survives real core reconnect and changed DNS default",
+              "real IP policy selects the encrypted exit after domain restoration"
+            ],
+            "error": null
+          }
+        },
+        {
+          "file": "artifacts\\network-preflight\\x86_64-pc-windows-msvc\\bypass-preflight-report.json",
+          "report": {
+            "target": "x86_64-pc-windows-msvc",
+            "version": "1.14.4",
+            "passed": true,
+            "verified": [
+              "isolated local DNS query without TUN",
+              "short-lived local DNS obtains fresh physical result while old TUN holds different pinned result"
+            ],
+            "log": "\u001b[36mINFO\u001b[0m[0000] inbound/tun[tun-in]: started at sing-shell\n\u001b[36mINFO\u001b[0m[0000] network: updated default interface Ethernet 4, index 15\n\u001b[36mINFO\u001b[0m[0000] network: updated network environment: gateway 10.1.0.1, gateway_mac 12:34:56:78:9a:bc\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;216m727113160\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection from 172.19.0.1:61939\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;216m727113160\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection to 172.19.0.2:53\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;216m727113160\u001b[0m 1ms] outbound/direct[direct]: outbound packet connection\n\u001b[36mINFO\u001b[0m[0000] clash-api: restful api listening at 127.0.0.1:55518\n\u001b[36mINFO\u001b[0m[0000] sing-box started (0.22s)\n\u001b[36mINFO\u001b[0m[0000] dns: exchanged A example.com. 600 IN A 192.0.2.71\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;211m3534362051\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection from [fdfe:dcba:9876::1]:62809\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;211m3534362051\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection to [fdfe:dcba:9876::2]:53\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;45m1552572404\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection from [fdfe:dcba:9876::1]:49345\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;45m1552572404\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection to [fdfe:dcba:9876::2]:53\n\u001b[31mERROR\u001b[0m[0000] [\u001b[38;5;211m3534362051\u001b[0m 0ms] connection: listen packet connection using  using outbound/direct[direct]: loopback connection to TUN range\n\u001b[31mERROR\u001b[0m[0000] [\u001b[38;5;45m1552572404\u001b[0m 0ms] connection: listen packet connection using  using outbound/direct[direct]: loopback connection to TUN range\n"
+          }
+        },
+        {
+          "file": "artifacts\\network-preflight\\x86_64-pc-windows-msvc\\integration-report.json",
+          "report": {
+            "target": "x86_64-pc-windows-msvc",
+            "passed": true,
+            "verified": [
+              "production worker resolves exact bypass domain, pins real DNS and confirms remaining dual-stack routes; native effective routes exclude TUN",
+              "production network worker authenticates control channel and independently verifies official core",
+              "typed node and routing become checked private TUN config",
+              "native interface and IPv4/IPv6 routes are confirmed",
+              "TCP and UDP IPv4 forwarded through selected encrypted Shadowsocks node",
+              "TCP and UDP IPv6 forwarded through selected encrypted Shadowsocks node",
+              "native system resolver receives production IPv4 Fake-IP for a proxy domain",
+              "loopback bypass remains direct",
+              "worker collects authenticated core connections with session identity and real matched policy tags",
+              "invalid protected candidate is rejected while the existing core PID and forwarding survive",
+              "selecting another node persists the choice without changing the running core, forwarding or pending settings",
+              "node import and SessionService connect freeze saved routing, confirm and persist the actual selected node; replacement reuses the worker and preserves encrypted dual-stack TCP/UDP",
+              "production worker replacement preserves cached Fake-IP mappings",
+              "saved compatibility option reaches the actual worker, preserves IPv4 and rejects public IPv6",
+              "applying saved settings reconnects the actual running node, preserves a different selected node and restores dual-stack forwarding",
+              "unified reconnect adopts updated current-node parameters and saved options while preserving another selection; reconnect without changes remains available and refreshes bypass preparation",
+              "bypass resolution failure preserves the old core PID, fixed DNS, exclusions and forwarding; saved changes remain pending",
+              "idle authorized session permits production CoreService adoption of a second independently signed official core",
+              "same controller disconnects, releases network, reconnects and forwards encrypted dual-stack TCP/UDP; macOS retains the authenticated worker",
+              "explicit shutdown releases actual TUN and terminates authorization worker",
+              "worker diagnostics do not return known node credential",
+              "unexpected official core exit is cleaned without crash reconnection",
+              "controller crash loses authorization channel; subsequent explicit connection confirms exclusive TUN ownership and clean shutdown",
+              "authorization worker crash recovers protected process identity and clears residual ownership before a new explicit session"
+            ],
+            "skipped": [
+              "interactive UAC/polkit approval",
+              "macOS administrator authorization dialog",
+              "suspend and physical network switching"
+            ],
+            "freshProtectedInstall": true,
+            "coreVersion": "1.14.4",
+            "log": ""
+          }
+        },
+        {
+          "file": "artifacts\\network-preflight\\x86_64-pc-windows-msvc\\report.json",
+          "report": {
+            "target": "x86_64-pc-windows-msvc",
+            "platform": "win32",
+            "arch": "x64",
+            "version": "1.14.4",
+            "passed": true,
+            "verified": [
+              "official archive identity, native executable and controlled TUN configuration",
+              "actual privileged TUN interface created",
+              "TCP IPv4 through controlled TUN route",
+              "UDP IPv4 through controlled TUN route",
+              "TCP IPv6 through controlled TUN route",
+              "UDP IPv6 through controlled TUN route",
+              "TUN interface released after actual process exit"
+            ],
+            "skipped": [
+              "interactive system authorization and installed application identity"
+            ],
+            "kernel": "10.0.26100",
+            "archive": {
+              "name": "sing-box-1.14.4-windows-amd64.zip",
+              "digest": "sha256:99185d75d314a07dbba4a130c8ad986cbeb629a07927975636b341ca61f991df"
+            },
+            "resources": [
+              "sing-box-1.14.4-windows-amd64/libcronet.dll"
+            ],
+            "log": "\u001b[36mINFO\u001b[0m[0000] inbound/tun[test-tun]: started at ss-preflight\n\u001b[36mINFO\u001b[0m[0000] network: updated default interface Ethernet 4, index 15\n\u001b[36mINFO\u001b[0m[0000] network: updated network environment: gateway 10.1.0.1, gateway_mac 12:34:56:78:9a:bc\n\u001b[36mINFO\u001b[0m[0000] sing-box started (0.73s)\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;155m3094256460\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection from 172.29.255.1:57734\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;155m3094256460\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection to 198.51.100.1:51691\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;155m3094256460\u001b[0m 0ms] outbound/direct[direct]: outbound connection to 127.0.0.1:51691\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;225m3461798406\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection from 172.29.255.1:65053\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;225m3461798406\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection to 198.51.100.1:51691\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;225m3461798406\u001b[0m 0ms] outbound/direct[direct]: outbound packet connection\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;149m2309259653\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection from [fdfe:dbca:199::1]:57736\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;149m2309259653\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection to [fdfe:dbca:199::99]:51691\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;149m2309259653\u001b[0m 0ms] outbound/direct[direct]: outbound connection to 127.0.0.1:51691\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;191m2137980847\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection from [fdfe:dbca:199::1]:65055\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;191m2137980847\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection to [fdfe:dbca:199::99]:51691\n\u001b[36mINFO\u001b[0m[0001] [\u001b[38;5;191m2137980847\u001b[0m 0ms] outbound/direct[direct]: outbound packet connection\n"
+          }
+        }
+      ]
+    },
+    {
+      "target": "aarch64-pc-windows-msvc",
+      "artifact": {
+        "id": 15638404404,
+        "name": "network-preflight-aarch64-pc-windows-msvc",
+        "createdAt": "2026-12-02T18:52:48Z"
+      },
+      "files": [
+        {
+          "file": "fakeip-aarch64-pc-windows-msvc-report.json",
+          "report": {
+            "target": "aarch64-pc-windows-msvc",
+            "coreVersion": "1.14.4",
+            "passed": true,
+            "offlineFirstInstall": true,
+            "verified": [
+              "production DNS rules return IPv4 Fake-IP and empty AAAA",
+              "core resolves real business addresses while node bootstrap uses IPv6",
+              "IPv6 fixture accepts TCP but fails TLS; IPv4 compatibility completes verified TLS",
+              "candidate check leaves the running cache usable",
+              "cached Fake-IP survives real core reconnect and changed DNS default",
+              "real IP policy selects the encrypted exit after domain restoration"
+            ],
+            "error": null
+          }
+        },
+        {
+          "file": "artifacts\\network-preflight\\aarch64-pc-windows-msvc\\bypass-preflight-report.json",
+          "report": {
+            "target": "aarch64-pc-windows-msvc",
+            "version": "1.14.4",
+            "passed": true,
+            "verified": [
+              "isolated local DNS query without TUN",
+              "short-lived local DNS obtains fresh physical result while old TUN holds different pinned result"
+            ],
+            "log": "\u001b[36mINFO\u001b[0m[0000] inbound/tun[tun-in]: started at sing-shell\n\u001b[36mINFO\u001b[0m[0000] network: updated default interface Ethernet 5, index 16\n\u001b[36mINFO\u001b[0m[0000] network: updated network environment: gateway 10.1.0.1, gateway_mac 12:34:56:78:9a:bc\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;191m746117119\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection from 172.19.0.1:60739\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;191m746117119\u001b[0m 2ms] inbound/tun[tun-in]: inbound packet connection to 172.19.0.2:53\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;191m746117119\u001b[0m 2ms] outbound/direct[direct]: outbound packet connection\n\u001b[36mINFO\u001b[0m[0000] clash-api: restful api listening at 127.0.0.1:62370\n\u001b[36mINFO\u001b[0m[0000] sing-box started (0.45s)\n\u001b[36mINFO\u001b[0m[0000] dns: exchanged A example.com. 600 IN A 192.0.2.71\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;47m3043853302\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection from [fdfe:dcba:9876::1]:52046\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;47m3043853302\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection to [fdfe:dcba:9876::2]:53\n\u001b[31mERROR\u001b[0m[0000] [\u001b[38;5;47m3043853302\u001b[0m 0ms] connection: listen packet connection using  using outbound/direct[direct]: loopback connection to TUN range\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;29m1393520397\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection from [fdfe:dcba:9876::1]:49278\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;29m1393520397\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection to [fdfe:dcba:9876::2]:53\n\u001b[31mERROR\u001b[0m[0000] [\u001b[38;5;29m1393520397\u001b[0m 0ms] connection: listen packet connection using  using outbound/direct[direct]: loopback connection to TUN range\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;131m2711862643\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection from [fdfe:dcba:9876::1]:62954\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;131m2711862643\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection to [fdfe:dcba:9876::2]:53\n\u001b[31mERROR\u001b[0m[0000] [\u001b[38;5;131m2711862643\u001b[0m 0ms] connection: listen packet connection using  using outbound/direct[direct]: loopback connection to TUN range\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;192m1859799079\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection from [fdfe:dcba:9876::1]:53175\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;192m1859799079\u001b[0m 0ms] inbound/tun[tun-in]: inbound packet connection to [fdfe:dcba:9876::2]:53\n\u001b[31mERROR\u001b[0m[0000] [\u001b[38;5;192m1859799079\u001b[0m 0ms] connection: listen packet connection using  using outbound/direct[direct]: loopback connection to TUN range\n"
+          }
+        },
+        {
+          "file": "artifacts\\network-preflight\\aarch64-pc-windows-msvc\\integration-report.json",
+          "report": {
+            "target": "aarch64-pc-windows-msvc",
+            "passed": true,
+            "verified": [
+              "production worker resolves exact bypass domain, pins real DNS and confirms remaining dual-stack routes; native effective routes exclude TUN",
+              "production network worker authenticates control channel and independently verifies official core",
+              "typed node and routing become checked private TUN config",
+              "native interface and IPv4/IPv6 routes are confirmed",
+              "TCP and UDP IPv4 forwarded through selected encrypted Shadowsocks node",
+              "TCP and UDP IPv6 forwarded through selected encrypted Shadowsocks node",
+              "native system resolver receives production IPv4 Fake-IP for a proxy domain",
+              "loopback bypass remains direct",
+              "worker collects authenticated core connections with session identity and real matched policy tags",
+              "invalid protected candidate is rejected while the existing core PID and forwarding survive",
+              "selecting another node persists the choice without changing the running core, forwarding or pending settings",
+              "node import and SessionService connect freeze saved routing, confirm and persist the actual selected node; replacement reuses the worker and preserves encrypted dual-stack TCP/UDP",
+              "production worker replacement preserves cached Fake-IP mappings",
+              "saved compatibility option reaches the actual worker, preserves IPv4 and rejects public IPv6",
+              "applying saved settings reconnects the actual running node, preserves a different selected node and restores dual-stack forwarding",
+              "unified reconnect adopts updated current-node parameters and saved options while preserving another selection; reconnect without changes remains available and refreshes bypass preparation",
+              "bypass resolution failure preserves the old core PID, fixed DNS, exclusions and forwarding; saved changes remain pending",
+              "idle authorized session permits production CoreService adoption of a second independently signed official core",
+              "same controller disconnects, releases network, reconnects and forwards encrypted dual-stack TCP/UDP; macOS retains the authenticated worker",
+              "explicit shutdown releases actual TUN and terminates authorization worker",
+              "worker diagnostics do not return known node credential",
+              "unexpected official core exit is cleaned without crash reconnection",
+              "controller crash loses authorization channel; subsequent explicit connection confirms exclusive TUN ownership and clean shutdown",
+              "authorization worker crash recovers protected process identity and clears residual ownership before a new explicit session"
+            ],
+            "skipped": [
+              "interactive UAC/polkit approval",
+              "macOS administrator authorization dialog",
+              "suspend and physical network switching"
+            ],
+            "freshProtectedInstall": true,
+            "coreVersion": "1.14.4",
+            "log": ""
+          }
+        },
+        {
+          "file": "artifacts\\network-preflight\\aarch64-pc-windows-msvc\\report.json",
+          "report": {
+            "target": "aarch64-pc-windows-msvc",
+            "platform": "win32",
+            "arch": "arm64",
+            "version": "1.14.4",
+            "passed": true,
+            "verified": [
+              "official archive identity, native executable and controlled TUN configuration",
+              "actual privileged TUN interface created",
+              "TCP IPv4 through controlled TUN route",
+              "UDP IPv4 through controlled TUN route",
+              "TCP IPv6 through controlled TUN route",
+              "UDP IPv6 through controlled TUN route",
+              "TUN interface released after actual process exit"
+            ],
+            "skipped": [
+              "interactive system authorization and installed application identity"
+            ],
+            "kernel": "10.0.26200",
+            "archive": {
+              "name": "sing-box-1.14.4-windows-arm64.zip",
+              "digest": "sha256:8cd0a4d0cd8cd480be5731ac31f17038969a42d12add9feb6e031fd43d85bbae"
+            },
+            "resources": [
+              "sing-box-1.14.4-windows-arm64/libcronet.dll"
+            ],
+            "log": "\u001b[36mINFO\u001b[0m[0001] inbound/tun[test-tun]: started at ss-preflight\n\u001b[36mINFO\u001b[0m[0001] network: updated default interface Ethernet 5, index 16\n\u001b[36mINFO\u001b[0m[0001] network: updated network environment: gateway 10.1.0.1, gateway_mac 12:34:56:78:9a:bc\n\u001b[36mINFO\u001b[0m[0001] sing-box started (1.09s)\n\u001b[36mINFO\u001b[0m[0028] [\u001b[38;5;208m1767735744\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection from 172.29.255.1:62344\n\u001b[36mINFO\u001b[0m[0028] [\u001b[38;5;208m1767735744\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection to 198.51.100.1:55824\n\u001b[36mINFO\u001b[0m[0028] [\u001b[38;5;208m1767735744\u001b[0m 0ms] outbound/direct[direct]: outbound connection to 127.0.0.1:55824\n\u001b[36mINFO\u001b[0m[0028] [\u001b[38;5;190m958453678\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection from 172.29.255.1:50548\n\u001b[36mINFO\u001b[0m[0028] [\u001b[38;5;190m958453678\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection to 198.51.100.1:55824\n\u001b[36mINFO\u001b[0m[0028] [\u001b[38;5;190m958453678\u001b[0m 0ms] outbound/direct[direct]: outbound packet connection\n\u001b[36mINFO\u001b[0m[0028] [\u001b[38;5;134m4020684662\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection from [fdfe:dbca:199::1]:62346\n\u001b[36mINFO\u001b[0m[0028] [\u001b[38;5;134m4020684662\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection to [fdfe:dbca:199::99]:55824\n\u001b[36mINFO\u001b[0m[0028] [\u001b[38;5;134m4020684662\u001b[0m 0ms] outbound/direct[direct]: outbound connection to 127.0.0.1:55824\n\u001b[36mINFO\u001b[0m[0028] [\u001b[38;5;122m1653429869\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection from [fdfe:dbca:199::1]:50550\n\u001b[36mINFO\u001b[0m[0028] [\u001b[38;5;122m1653429869\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection to [fdfe:dbca:199::99]:55824\n\u001b[36mINFO\u001b[0m[0028] [\u001b[38;5;122m1653429869\u001b[0m 0ms] outbound/direct[direct]: outbound packet connection\n"
+          }
+        }
+      ]
+    },
+    {
+      "target": "x86_64-unknown-linux-gnu",
+      "artifact": {
+        "id": 15641540364,
+        "name": "network-preflight-x86_64-unknown-linux-gnu",
+        "createdAt": "2026-12-02T18:49:34Z"
+      },
+      "files": [
+        {
+          "file": "fakeip-x86_64-unknown-linux-gnu-report.json",
+          "report": {
+            "target": "x86_64-unknown-linux-gnu",
+            "coreVersion": "1.14.4",
+            "passed": true,
+            "offlineFirstInstall": true,
+            "verified": [
+              "production DNS rules return IPv4 Fake-IP and empty AAAA",
+              "core resolves real business addresses while node bootstrap uses IPv6",
+              "IPv6 fixture accepts TCP but fails TLS; IPv4 compatibility completes verified TLS",
+              "candidate check leaves the running cache usable",
+              "cached Fake-IP survives real core reconnect and changed DNS default",
+              "real IP policy selects the encrypted exit after domain restoration"
+            ],
+            "error": null
+          }
+        },
+        {
+          "file": "artifacts\\network-preflight\\x86_64-unknown-linux-gnu\\bypass-preflight-report.json",
+          "report": {
+            "target": "x86_64-unknown-linux-gnu",
+            "version": "1.14.4",
+            "passed": true,
+            "verified": [
+              "isolated local DNS query without TUN",
+              "short-lived local DNS obtains fresh physical result while old TUN holds different pinned result"
+            ],
+            "log": "\u001b[36mINFO\u001b[0m[0000] inbound/tun[tun-in]: started at sing-shell\n\u001b[36mINFO\u001b[0m[0000] network: updated default interface eth0, index 2\n\u001b[36mINFO\u001b[0m[0000] network: updated network environment: gateway 10.1.0.1, gateway_mac 12:34:56:78:9a:bc\n\u001b[36mINFO\u001b[0m[0001] clash-api: restful api listening at 127.0.0.1:41369\n\u001b[36mINFO\u001b[0m[0001] sing-box started (1.01s)\n\u001b[36mINFO\u001b[0m[0001] dns: exchanged A example.com. 600 IN A 192.0.2.71\n"
+          }
+        },
+        {
+          "file": "artifacts\\network-preflight\\x86_64-unknown-linux-gnu\\integration-report.json",
+          "report": {
+            "target": "x86_64-unknown-linux-gnu",
+            "passed": true,
+            "verified": [
+              "production worker resolves exact bypass domain, pins real DNS and confirms remaining dual-stack routes; native effective routes exclude TUN",
+              "production network worker authenticates control channel and independently verifies official core",
+              "typed node and routing become checked private TUN config",
+              "native interface and IPv4/IPv6 routes are confirmed",
+              "TCP and UDP IPv4 forwarded through selected encrypted Shadowsocks node",
+              "TCP and UDP IPv6 forwarded through selected encrypted Shadowsocks node",
+              "native system resolver receives production IPv4 Fake-IP for a proxy domain",
+              "loopback bypass remains direct",
+              "worker collects authenticated core connections with session identity and real matched policy tags",
+              "invalid protected candidate is rejected while the existing core PID and forwarding survive",
+              "selecting another node persists the choice without changing the running core, forwarding or pending settings",
+              "node import and SessionService connect freeze saved routing, confirm and persist the actual selected node; replacement reuses the worker and preserves encrypted dual-stack TCP/UDP",
+              "production worker replacement preserves cached Fake-IP mappings",
+              "saved compatibility option reaches the actual worker, preserves IPv4 and rejects public IPv6",
+              "applying saved settings reconnects the actual running node, preserves a different selected node and restores dual-stack forwarding",
+              "unified reconnect adopts updated current-node parameters and saved options while preserving another selection; reconnect without changes remains available and refreshes bypass preparation",
+              "bypass resolution failure preserves the old core PID, fixed DNS, exclusions and forwarding; saved changes remain pending",
+              "idle authorized session permits production CoreService adoption of a second independently signed official core",
+              "same controller disconnects, releases network, reconnects and forwards encrypted dual-stack TCP/UDP; macOS retains the authenticated worker",
+              "explicit shutdown releases actual TUN and terminates authorization worker",
+              "worker diagnostics do not return known node credential",
+              "unexpected official core exit is cleaned without crash reconnection",
+              "controller crash loses authorization channel; subsequent explicit connection confirms exclusive TUN ownership and clean shutdown",
+              "authorization worker crash recovers protected process identity and clears residual ownership before a new explicit session"
+            ],
+            "skipped": [
+              "interactive UAC/polkit approval",
+              "macOS administrator authorization dialog",
+              "suspend and physical network switching"
+            ],
+            "freshProtectedInstall": true,
+            "coreVersion": "1.14.4",
+            "log": ""
+          }
+        },
+        {
+          "file": "artifacts\\network-preflight\\x86_64-unknown-linux-gnu\\report.json",
+          "report": {
+            "target": "x86_64-unknown-linux-gnu",
+            "platform": "linux",
+            "arch": "x64",
+            "version": "1.14.4",
+            "passed": true,
+            "verified": [
+              "official archive identity, native executable and controlled TUN configuration",
+              "actual privileged TUN interface created",
+              "TCP IPv4 through controlled TUN route",
+              "UDP IPv4 through controlled TUN route",
+              "TCP IPv6 through controlled TUN route",
+              "UDP IPv6 through controlled TUN route",
+              "TUN interface released after actual process exit"
+            ],
+            "skipped": [
+              "interactive system authorization and installed application identity"
+            ],
+            "kernel": "6.8.0-1073-azure",
+            "archive": {
+              "name": "sing-box-1.14.4-linux-amd64.tar.gz",
+              "digest": "sha256:699a1b510aa4396b2176d32d1181920399ebf1e267835da6f3b598d0f7c24968"
+            },
+            "resources": [
+              "sing-box-1.14.4-linux-amd64/libcronet.so"
+            ],
+            "log": "\u001b[36mINFO\u001b[0m[0000] inbound/tun[test-tun]: started at ss-preflight\n\u001b[36mINFO\u001b[0m[0000] network: updated default interface eth0, index 2\n\u001b[36mINFO\u001b[0m[0000] network: updated network environment: gateway 10.1.0.1, gateway_mac 12:34:56:78:9a:bc\n\u001b[36mINFO\u001b[0m[0000] sing-box started (0.00s)\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;195m2000858660\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection from 172.29.255.1:40320\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;195m2000858660\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection to 198.51.100.1:39576\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;195m2000858660\u001b[0m 0ms] outbound/direct[direct]: outbound connection to 127.0.0.1:39576\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;45m1372808436\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection from 172.29.255.1:40011\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;45m1372808436\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection to 198.51.100.1:39576\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;45m1372808436\u001b[0m 0ms] outbound/direct[direct]: outbound packet connection\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;72m542621496\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection from [fdfe:dbca:199::1]:40764\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;72m542621496\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection to [fdfe:dbca:199::99]:39576\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;72m542621496\u001b[0m 0ms] outbound/direct[direct]: outbound connection to 127.0.0.1:39576\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;221m1017980897\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection from [fdfe:dbca:199::1]:43420\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;221m1017980897\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection to [fdfe:dbca:199::99]:39576\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;221m1017980897\u001b[0m 0ms] outbound/direct[direct]: outbound packet connection\n"
+          }
+        }
+      ]
+    },
+    {
+      "target": "aarch64-unknown-linux-gnu",
+      "artifact": {
+        "id": 15640283861,
+        "name": "network-preflight-aarch64-unknown-linux-gnu",
+        "createdAt": "2026-12-02T18:49:27Z"
+      },
+      "files": [
+        {
+          "file": "fakeip-aarch64-unknown-linux-gnu-report.json",
+          "report": {
+            "target": "aarch64-unknown-linux-gnu",
+            "coreVersion": "1.14.4",
+            "passed": true,
+            "offlineFirstInstall": true,
+            "verified": [
+              "production DNS rules return IPv4 Fake-IP and empty AAAA",
+              "core resolves real business addresses while node bootstrap uses IPv6",
+              "IPv6 fixture accepts TCP but fails TLS; IPv4 compatibility completes verified TLS",
+              "candidate check leaves the running cache usable",
+              "cached Fake-IP survives real core reconnect and changed DNS default",
+              "real IP policy selects the encrypted exit after domain restoration"
+            ],
+            "error": null
+          }
+        },
+        {
+          "file": "artifacts\\network-preflight\\aarch64-unknown-linux-gnu\\bypass-preflight-report.json",
+          "report": {
+            "target": "aarch64-unknown-linux-gnu",
+            "version": "1.14.4",
+            "passed": true,
+            "verified": [
+              "isolated local DNS query without TUN",
+              "short-lived local DNS obtains fresh physical result while old TUN holds different pinned result"
+            ],
+            "log": "\u001b[36mINFO\u001b[0m[0000] inbound/tun[tun-in]: started at sing-shell\n\u001b[36mINFO\u001b[0m[0000] network: updated default interface eth0, index 2\n\u001b[36mINFO\u001b[0m[0000] network: updated network environment: gateway 10.1.0.1, gateway_mac 12:34:56:78:9a:bc\n\u001b[36mINFO\u001b[0m[0000] clash-api: restful api listening at 127.0.0.1:46429\n\u001b[36mINFO\u001b[0m[0000] sing-box started (0.01s)\n\u001b[36mINFO\u001b[0m[0000] dns: exchanged A example.com. 600 IN A 192.0.2.71\n"
+          }
+        },
+        {
+          "file": "artifacts\\network-preflight\\aarch64-unknown-linux-gnu\\integration-report.json",
+          "report": {
+            "target": "aarch64-unknown-linux-gnu",
+            "passed": true,
+            "verified": [
+              "production worker resolves exact bypass domain, pins real DNS and confirms remaining dual-stack routes; native effective routes exclude TUN",
+              "production network worker authenticates control channel and independently verifies official core",
+              "typed node and routing become checked private TUN config",
+              "native interface and IPv4/IPv6 routes are confirmed",
+              "TCP and UDP IPv4 forwarded through selected encrypted Shadowsocks node",
+              "TCP and UDP IPv6 forwarded through selected encrypted Shadowsocks node",
+              "native system resolver receives production IPv4 Fake-IP for a proxy domain",
+              "loopback bypass remains direct",
+              "worker collects authenticated core connections with session identity and real matched policy tags",
+              "invalid protected candidate is rejected while the existing core PID and forwarding survive",
+              "selecting another node persists the choice without changing the running core, forwarding or pending settings",
+              "node import and SessionService connect freeze saved routing, confirm and persist the actual selected node; replacement reuses the worker and preserves encrypted dual-stack TCP/UDP",
+              "production worker replacement preserves cached Fake-IP mappings",
+              "saved compatibility option reaches the actual worker, preserves IPv4 and rejects public IPv6",
+              "applying saved settings reconnects the actual running node, preserves a different selected node and restores dual-stack forwarding",
+              "unified reconnect adopts updated current-node parameters and saved options while preserving another selection; reconnect without changes remains available and refreshes bypass preparation",
+              "bypass resolution failure preserves the old core PID, fixed DNS, exclusions and forwarding; saved changes remain pending",
+              "idle authorized session permits production CoreService adoption of a second independently signed official core",
+              "same controller disconnects, releases network, reconnects and forwards encrypted dual-stack TCP/UDP; macOS retains the authenticated worker",
+              "explicit shutdown releases actual TUN and terminates authorization worker",
+              "worker diagnostics do not return known node credential",
+              "unexpected official core exit is cleaned without crash reconnection",
+              "controller crash loses authorization channel; subsequent explicit connection confirms exclusive TUN ownership and clean shutdown",
+              "authorization worker crash recovers protected process identity and clears residual ownership before a new explicit session"
+            ],
+            "skipped": [
+              "interactive UAC/polkit approval",
+              "macOS administrator authorization dialog",
+              "suspend and physical network switching"
+            ],
+            "freshProtectedInstall": true,
+            "coreVersion": "1.14.4",
+            "log": ""
+          }
+        },
+        {
+          "file": "artifacts\\network-preflight\\aarch64-unknown-linux-gnu\\report.json",
+          "report": {
+            "target": "aarch64-unknown-linux-gnu",
+            "platform": "linux",
+            "arch": "arm64",
+            "version": "1.14.4",
+            "passed": true,
+            "verified": [
+              "official archive identity, native executable and controlled TUN configuration",
+              "actual privileged TUN interface created",
+              "TCP IPv4 through controlled TUN route",
+              "UDP IPv4 through controlled TUN route",
+              "TCP IPv6 through controlled TUN route",
+              "UDP IPv6 through controlled TUN route",
+              "TUN interface released after actual process exit"
+            ],
+            "skipped": [
+              "interactive system authorization and installed application identity"
+            ],
+            "kernel": "6.8.0-1073-azure",
+            "archive": {
+              "name": "sing-box-1.14.4-linux-arm64.tar.gz",
+              "digest": "sha256:436441f76ee2f7fe21b5b2d426d3cb261a480455a704865789ad533e4273ec26"
+            },
+            "resources": [
+              "sing-box-1.14.4-linux-arm64/libcronet.so"
+            ],
+            "log": "\u001b[36mINFO\u001b[0m[0000] inbound/tun[test-tun]: started at ss-preflight\n\u001b[36mINFO\u001b[0m[0000] network: updated default interface eth0, index 2\n\u001b[36mINFO\u001b[0m[0000] network: updated network environment: gateway 10.1.0.1, gateway_mac 12:34:56:78:9a:bc\n\u001b[36mINFO\u001b[0m[0000] sing-box started (0.00s)\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;220m1099598796\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection from 172.29.255.1:47898\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;220m1099598796\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection to 198.51.100.1:54247\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;220m1099598796\u001b[0m 0ms] outbound/direct[direct]: outbound connection to 127.0.0.1:54247\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;184m70841768\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection from 172.29.255.1:42810\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;184m70841768\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection to 198.51.100.1:54247\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;184m70841768\u001b[0m 0ms] outbound/direct[direct]: outbound packet connection\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;97m1095013969\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection from [fdfe:dbca:199::1]:59718\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;97m1095013969\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection to [fdfe:dbca:199::99]:54247\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;97m1095013969\u001b[0m 0ms] outbound/direct[direct]: outbound connection to 127.0.0.1:54247\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;228m3981007316\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection from [fdfe:dbca:199::1]:45301\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;228m3981007316\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection to [fdfe:dbca:199::99]:54247\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;228m3981007316\u001b[0m 0ms] outbound/direct[direct]: outbound packet connection\n"
+          }
+        }
+      ]
+    },
+    {
+      "target": "aarch64-apple-darwin",
+      "artifact": {
+        "id": 15640278774,
+        "name": "network-preflight-aarch64-apple-darwin",
+        "createdAt": "2026-12-02T18:49:19Z"
+      },
+      "files": [
+        {
+          "file": "fakeip-aarch64-apple-darwin-report.json",
+          "report": {
+            "target": "aarch64-apple-darwin",
+            "coreVersion": "1.14.4",
+            "passed": true,
+            "offlineFirstInstall": true,
+            "verified": [
+              "production DNS rules return IPv4 Fake-IP and empty AAAA",
+              "core resolves real business addresses while node bootstrap uses IPv6",
+              "IPv6 fixture accepts TCP but fails TLS; IPv4 compatibility completes verified TLS",
+              "candidate check leaves the running cache usable",
+              "cached Fake-IP survives real core reconnect and changed DNS default",
+              "real IP policy selects the encrypted exit after domain restoration"
+            ],
+            "error": null
+          }
+        },
+        {
+          "file": "artifacts\\network-preflight\\aarch64-apple-darwin\\bypass-preflight-report.json",
+          "report": {
+            "target": "aarch64-apple-darwin",
+            "version": "1.14.4",
+            "passed": true,
+            "verified": [
+              "isolated local DNS query without TUN",
+              "short-lived local DNS obtains fresh physical result while old TUN holds different pinned result"
+            ],
+            "log": "\u001b[36mINFO\u001b[0m[0000] inbound/tun[tun-in]: started at utun223\n\u001b[36mINFO\u001b[0m[0000] network: updated default interface en0, index 7\n\u001b[36mINFO\u001b[0m[0000] network: updated network environment: gateway 192.168.64.1, gateway_mac a6:77:f3:80:92:64\n\u001b[36mINFO\u001b[0m[0000] clash-api: restful api listening at 127.0.0.1:49191\n\u001b[36mINFO\u001b[0m[0000] sing-box started (0.01s)\n\u001b[36mINFO\u001b[0m[0000] dns: exchanged A example.com. 600 IN A 192.0.2.71\n"
+          }
+        },
+        {
+          "file": "artifacts\\network-preflight\\aarch64-apple-darwin\\integration-report.json",
+          "report": {
+            "target": "aarch64-apple-darwin",
+            "passed": true,
+            "verified": [
+              "production worker resolves exact bypass domain, pins real DNS and confirms remaining dual-stack routes; native effective routes exclude TUN",
+              "production network worker authenticates control channel and independently verifies official core",
+              "typed node and routing become checked private TUN config",
+              "native interface and IPv4/IPv6 routes are confirmed",
+              "TCP and UDP IPv4 forwarded through selected encrypted Shadowsocks node",
+              "TCP and UDP IPv6 forwarded through selected encrypted Shadowsocks node",
+              "native system resolver receives production IPv4 Fake-IP for a proxy domain",
+              "macOS system Fake-IP reaches its restored real destination through TCP and UDP TUN traffic",
+              "macOS effective resolver selects temporary TUN DNS; system getaddrinfo resolves a domain through production DNS rules (external DoH upstream required)",
+              "loopback bypass remains direct",
+              "worker collects authenticated core connections with session identity and real matched policy tags",
+              "invalid protected candidate is rejected while the existing core PID and forwarding survive",
+              "selecting another node persists the choice without changing the running core, forwarding or pending settings",
+              "node import and SessionService connect freeze saved routing, confirm and persist the actual selected node; replacement reuses the worker and preserves encrypted dual-stack TCP/UDP",
+              "production worker replacement preserves cached Fake-IP mappings",
+              "saved compatibility option reaches the actual worker, preserves IPv4 and rejects public IPv6",
+              "applying saved settings reconnects the actual running node, preserves a different selected node and restores dual-stack forwarding",
+              "unified reconnect adopts updated current-node parameters and saved options while preserving another selection; reconnect without changes remains available and refreshes bypass preparation",
+              "bypass resolution failure preserves the old core PID, fixed DNS, exclusions and forwarding; saved changes remain pending",
+              "idle authorized session permits production CoreService adoption of a second independently signed official core",
+              "same controller disconnects, releases network, reconnects and forwards encrypted dual-stack TCP/UDP; macOS retains the authenticated worker",
+              "explicit shutdown releases actual TUN and terminates authorization worker",
+              "worker diagnostics do not return known node credential",
+              "temporary resolver released and all existing network-service DNS preferences preserved",
+              "unexpected official core exit is cleaned without crash reconnection",
+              "controller crash loses authorization channel; subsequent explicit connection confirms exclusive TUN ownership and clean shutdown",
+              "authorization worker crash recovers protected process identity and clears residual ownership before a new explicit session"
+            ],
+            "skipped": [
+              "interactive UAC/polkit approval",
+              "macOS administrator authorization dialog",
+              "suspend and physical network switching"
+            ],
+            "freshProtectedInstall": true,
+            "coreVersion": "1.14.4",
+            "cachedFake": "198.18.0.3",
+            "dnsReleaseMs": [
+              8,
+              6,
+              119
+            ],
+            "log": ""
+          }
+        },
+        {
+          "file": "artifacts\\network-preflight\\aarch64-apple-darwin\\report.json",
+          "report": {
+            "target": "aarch64-apple-darwin",
+            "platform": "darwin",
+            "arch": "arm64",
+            "version": "1.14.4",
+            "passed": true,
+            "verified": [
+              "official archive identity, native executable and controlled TUN configuration",
+              "actual privileged TUN interface created",
+              "TCP IPv4 through controlled TUN route",
+              "UDP IPv4 through controlled TUN route",
+              "TCP IPv6 through controlled TUN route",
+              "UDP IPv6 through controlled TUN route",
+              "TUN interface released after actual process exit"
+            ],
+            "skipped": [
+              "interactive system authorization and installed application identity"
+            ],
+            "kernel": "25.6.0",
+            "archive": {
+              "name": "sing-box-1.14.4-darwin-arm64.tar.gz",
+              "digest": "sha256:0d8c7f5ed5d587b0f1a5e9772a708ec3bfa4ac4c9329604b01d8d9c2ba406838"
+            },
+            "resources": [],
+            "log": "\u001b[36mINFO\u001b[0m[0000] inbound/tun[test-tun]: started at utun223\n\u001b[36mINFO\u001b[0m[0000] network: updated default interface en0, index 7\n\u001b[36mINFO\u001b[0m[0000] network: updated network environment: gateway 192.168.64.1, gateway_mac a6:77:f3:80:92:64\n\u001b[36mINFO\u001b[0m[0000] sing-box started (0.01s)\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;119m944082023\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection from 172.29.255.1:49183\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;119m944082023\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection to 198.51.100.1:59360\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;119m944082023\u001b[0m 0ms] outbound/direct[direct]: outbound connection to 127.0.0.1:59360\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;86m746091846\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection from 172.29.255.1:62708\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;86m746091846\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection to 198.51.100.1:59360\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;86m746091846\u001b[0m 0ms] outbound/direct[direct]: outbound packet connection\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;199m4114191799\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection from [fdfe:dbca:199::1]:49185\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;199m4114191799\u001b[0m 0ms] inbound/tun[test-tun]: inbound connection to [fdfe:dbca:199::99]:59360\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;199m4114191799\u001b[0m 0ms] outbound/direct[direct]: outbound connection to 127.0.0.1:59360\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;35m793529578\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection from [fdfe:dbca:199::1]:65370\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;35m793529578\u001b[0m 0ms] inbound/tun[test-tun]: inbound packet connection to [fdfe:dbca:199::99]:59360\n\u001b[36mINFO\u001b[0m[0000] [\u001b[38;5;35m793529578\u001b[0m 0ms] outbound/direct[direct]: outbound packet connection\n"
+          }
+        }
+      ]
+    }
+  ]
+}
