@@ -9,6 +9,7 @@
 - [软件更新](features/updates.md)：自动检查、下载网络、签名安装和受管核心
 - [图标与界面](features/appearance.md)：贝壳标识、多巴胺配色与界面状态
 - [设计规范](../DESIGN.md)：颜色角色、字体、组件与交互状态
+- [v0.18.7 发行记录](releases/v0.18.7.md)：沿用 v0.18.6 功能的五平台重新构建与发行
 - [v0.18.6 发行记录](releases/v0.18.6.md)：沿用 v0.18.5 功能的五平台重新构建与发行
 - [v0.18.6 包验证证据](releases/v0.18.6-verification.json)：固定签名原包、五原生安装升级与公开附件核对
 - [v0.18.6 网络验证证据](releases/v0.18.6-network-verification.json)：五原生 TUN、核心采用、异常清理与运行器重试
